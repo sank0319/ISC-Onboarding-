@@ -2,9 +2,10 @@
 # To use it: finish the steps in onboarding/connectors/sqlloader/README.md, then rename this file to
 # <your-app>.yaml (drop ".example") and edit the values below.
 apps:
-  - appName: Sample-SqlLoader-App
+  - appName: Sample-SqlLoader-App CI/CD
     connectorType: sqlloader
-    owner: 72fe22018a6041baab7327262ad116bd                # identity alias (or e-mail) of the application owner
+    owner: chandra.goli
+    # identity alias (or e-mail) of the application owner
     template: default                  # sqlLoaderTemplates.<template> in onboarding/connectors/sqlloader/sqlloader-template.yaml
     application: Sample SqlLoader App
     sqlloader:
