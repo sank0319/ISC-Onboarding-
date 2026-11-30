@@ -40,10 +40,7 @@ jobs:
       VAULT_SECRET_PATH: ${{ vars.VAULT_SECRET_PATH }}
       VAULT_AUTH_MOUNT: ${{ vars.VAULT_AUTH_MOUNT }}
       VAULT_KV_MOUNT: ${{ vars.VAULT_KV_MOUNT }}
-      ISC_TENANT: ${{ secrets.ISC_TENANT }}
-      ISC_CLIENT_ID: ${{ secrets.ISC_CLIENT_ID }}
-      ISC_CLIENT_SECRET: ${{ secrets.ISC_CLIENT_SECRET }}
-      ISC_BASE_URL: ${{ vars.ISC_BASE_URL }}
+      # ISC_TENANT / ISC_CLIENT_ID / ISC_CLIENT_SECRET / ISC_BASE_URL come from Vault only (see secrets_store.py)
       WHAT: ${{ inputs.what }}
       QUERY: ${{ inputs.query }}
       TEMPLATE: ${{ inputs.template }}

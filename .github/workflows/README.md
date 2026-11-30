@@ -45,10 +45,10 @@ Create three **environments**: `sandbox-readonly`, `sandbox`, `production` (add 
 | `VAULT_ADDR`, `VAULT_ROLE`, `VAULT_SECRET_PATH` | variable | Vault login and the secret to read (one set per environment) |
 | `VAULT_NAMESPACE` | variable | `admin` on HCP Vault Dedicated, empty otherwise |
 | `VAULT_AUTH_MOUNT`, `VAULT_KV_MOUNT` | variable, optional | defaults `jwt` and `secret` |
-| `ISC_BASE_URL` | variable, optional | API base URL for tenants outside `identitynow.com` (also a key in the Vault secret) |
+| `ISC_BASE_URL` | Vault secret key, optional | API base URL for tenants outside `identitynow.com`. Read from the Vault secret only; a GitHub variable of this name is not used |
 | `FILE_UPLOAD_JAR_URL`, `FILE_UPLOAD_JAR_SHA256` | variable, optional | switch on the File Upload Utility (URL must start `https://github.com/sailpoint-oss/`; the checksum is mandatory) |
 | `JDBC_PASSWORD` | secret | database password for JDBC apps (stopgap; only read when a source is created) |
-| `ISC_TENANT`, `ISC_CLIENT_ID`, `ISC_CLIENT_SECRET` | secret, **legacy** | fallback when `VAULT_ADDR` is unset; delete once a Vault run has passed |
+| `ISC_TENANT`, `ISC_CLIENT_ID`, `ISC_CLIENT_SECRET` | secret, **legacy, no longer passed to any job** | keys of the Vault secret; delete the old GitHub secrets |
 
 Every job that talks to ISC has `permissions: id-token: write` so it can request the GitHub OIDC token that Vault verifies.
 Details of the Vault setup: the main [README](../../README.md#credentials-hashicorp-vault).

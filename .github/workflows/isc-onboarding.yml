@@ -69,11 +69,7 @@ jobs:
           VAULT_SECRET_PATH: ${{ vars.VAULT_SECRET_PATH }}
           VAULT_AUTH_MOUNT: ${{ vars.VAULT_AUTH_MOUNT }}
           VAULT_KV_MOUNT: ${{ vars.VAULT_KV_MOUNT }}
-          # fallback until Vault is set up: ignored by the script when VAULT_ADDR is set
-          ISC_TENANT: ${{ secrets.ISC_TENANT }}
-          ISC_CLIENT_ID: ${{ secrets.ISC_CLIENT_ID }}
-          ISC_CLIENT_SECRET: ${{ secrets.ISC_CLIENT_SECRET }}
-          ISC_BASE_URL: ${{ vars.ISC_BASE_URL }}
+          # ISC_TENANT / ISC_CLIENT_ID / ISC_CLIENT_SECRET / ISC_BASE_URL come from Vault only (see secrets_store.py)
           ISC_TARGET: sandbox-readonly
         run: python onboarding/scripts/onboard.py --apps "$APPS_GLOB" ${WAVE:+--wave "$WAVE"} ${APPS_CSV:+--apps-csv "$APPS_CSV"} --dry-run
       - uses: actions/upload-artifact@v4
@@ -89,7 +85,8 @@ jobs:
 
   # Manual run: sandbox or production. Protect the 'production' environment with required reviewers.
   apply:
-    if: github.event_name == 'workflow_dispatch'
+    # a real run (dry_run off) may only start from main, i.e. from reviewed code; a dry run may start anywhere
+    if: github.event_name == 'workflow_dispatch' && (inputs.dry_run || github.ref == 'refs/heads/main')
     needs: validate
     runs-on: ubuntu-latest
     environment: ${{ inputs.target }}
@@ -126,11 +123,7 @@ jobs:
           VAULT_SECRET_PATH: ${{ vars.VAULT_SECRET_PATH }}
           VAULT_AUTH_MOUNT: ${{ vars.VAULT_AUTH_MOUNT }}
           VAULT_KV_MOUNT: ${{ vars.VAULT_KV_MOUNT }}
-          # fallback until Vault is set up: ignored by the script when VAULT_ADDR is set
-          ISC_TENANT: ${{ secrets.ISC_TENANT }}
-          ISC_CLIENT_ID: ${{ secrets.ISC_CLIENT_ID }}
-          ISC_CLIENT_SECRET: ${{ secrets.ISC_CLIENT_SECRET }}
-          ISC_BASE_URL: ${{ vars.ISC_BASE_URL }}
+          # ISC_TENANT / ISC_CLIENT_ID / ISC_CLIENT_SECRET / ISC_BASE_URL come from Vault only (see secrets_store.py)
           ISC_TARGET: ${{ inputs.target }}
           JDBC_PASSWORD: ${{ secrets.JDBC_PASSWORD }}  # only read when a JDBC source is created (see jdbcTemplates.secretEnv)
           DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
@@ -146,8 +139,9 @@ jobs:
           name: onboarding-logs-${{ inputs.target }}
           path: onboarding/logs
           if-no-files-found: ignore
+      # Logs hold client tenant details (names, ids): only commit them when the repository is private
       - name: Commit run logs
-        if: always()
+        if: always() && github.event.repository.private == true
         env:
           RUN_ID: ${{ github.run_id }}
           BRANCH: ${{ github.ref_name }}
