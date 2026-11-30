@@ -4,7 +4,7 @@
 apps:
   - appName: Sample-SqlLoader-App
     connectorType: sqlloader
-    owner: Sanson.Seah                 # identity alias (or e-mail) of the application owner
+    owner: 72fe22018a6041baab7327262ad116bd                # identity alias (or e-mail) of the application owner
     template: default                  # sqlLoaderTemplates.<template> in onboarding/connectors/sqlloader/sqlloader-template.yaml
     application: Sample SqlLoader App
     sqlloader:
