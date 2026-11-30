@@ -101,3 +101,20 @@ def test_dry_run_creates_nothing_and_needs_no_password(isc, defaults, jdbc_app, 
 
 def test_jdbc_has_no_feed_file(jdbc_app):
     assert connectors.get("jdbc").feed(jdbc_app) is None
+
+
+def test_unfilled_placeholder_attribute_is_rejected(jdbc_app, defaults):
+    jdbc_app["jdbc"]["connectorAttributes"]["driverClass"] = "REPLACE_WITH_DRIVER_CLASS"
+    assert any("driverClass is still a placeholder" in e for e in errors(jdbc_app, defaults))
+
+
+@pytest.mark.parametrize("sql", ["UPDATE users SET x = 1", "delete from users", "DROP TABLE users", "INSERT INTO t VALUES (1)"])
+def test_only_read_only_sql_is_accepted(jdbc_app, defaults, sql):
+    jdbc_app["jdbc"]["connectorAttributes"]["SQL"] = sql
+    assert any("read-only SELECT" in e for e in errors(jdbc_app, defaults))
+
+
+@pytest.mark.parametrize("sql", ["select * from users", "  SELECT a FROM b", "WITH x AS (select 1) select * from x"])
+def test_select_sql_is_accepted(jdbc_app, defaults, sql):
+    jdbc_app["jdbc"]["connectorAttributes"]["SQL"] = sql
+    assert errors(jdbc_app, defaults) == []

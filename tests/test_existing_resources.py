@@ -61,3 +61,30 @@ def test_updating_existing_profile_only_when_enabled(isc, run_one, delim_app, de
     defaults["updateExistingAccessProfiles"] = True
     run_one(delim_app())
     assert len(isc.called("PATCH", "/v3/access-profiles")) == 1 and len(isc.aps) == 1
+
+
+# ---- safety: never touch a source the pipeline did not create (for example one that belongs to the client)
+def foreign(isc, defaults, values=("Approver",)):
+    return isc.seed_source("Demo-App", defaults["connectors"]["delimited"], values, description="Created by the client")
+
+
+def test_source_not_created_by_the_pipeline_is_refused_and_left_untouched(isc, run_one, delim_app, defaults):
+    src = foreign(isc, defaults)
+    r = run_one(delim_app())
+    assert r["status"] == "failed" and "not created by this pipeline" in r["error"]
+    writes = [(c.method, c.path) for c in isc.calls if c.method != "GET"]
+    assert writes == [], f"nothing may be written: {writes}"
+    assert isc.sources[src["id"]]["description"] == "Created by the client"
+
+
+def test_adopt_existing_is_the_explicit_way_to_take_over_a_source(isc, run_one, delim_app, defaults):
+    foreign(isc, defaults)
+    r = run_one(delim_app(adoptExisting=True))
+    assert r["status"] == "ok" and r["source"] == "existing"
+
+
+def test_every_source_the_pipeline_creates_carries_the_marker(isc, run_one, delim_app):
+    run_one(delim_app(description="Claims portal"))
+    (src,) = isc.sources.values()
+    assert src["description"].endswith("(Onboarded via pipeline)") and src["description"].startswith("Claims portal")
+    assert run_one(delim_app(description="Claims portal"))["source"] == "existing"  # our own source is reusable
