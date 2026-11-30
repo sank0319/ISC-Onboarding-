@@ -13,6 +13,15 @@ from uploader import upload_with_utility
 
 log = logging.getLogger("onboard")
 
+# Every source the pipeline creates carries this text in its description. A source without it was made by
+# someone else (for example the client), so the pipeline refuses to upload to it or change it.
+PIPELINE_MARKER = "Onboarded via pipeline"
+
+
+def is_pipeline_source(source):
+    return PIPELINE_MARKER in (source.get("description") or "")
+
+
 # Non-AD requirement: Level 1 Manager, Level 2 Source Owner
 NON_AD_APPROVALS = [
     {"approverType": "MANAGER", "approverId": None},
@@ -134,12 +143,16 @@ class Onboarder:
             if existing.get("connector") not in (None, connector):
                 raise ISCError(f"Source '{name}' already exists with connector '{existing.get('connector')}' "
                                f"(expected '{connector}')")
+            if not is_pipeline_source(existing) and not app.get("adoptExisting"):
+                raise ISCError(f"Source '{name}' already exists but was not created by this pipeline: refusing to "
+                               f"upload to it or change it. Choose a different appName/sourceName, or set "
+                               f"adoptExisting: true on the app only if you really mean to take it over")
             self.note("source_reused", "  source '%s' exists (%s) - reusing", name, existing["id"],
                       step="source", name=name, id=existing["id"])
             return existing, False
         body = {
             "name": name,
-            "description": text_or(app.get("description"), f"Onboarded via pipeline: {app['appName']}"),
+            "description": self.source_description(app),
             "owner": owner,
             "connector": connector,
             "connectorAttributes": connector_attrs or {},
@@ -156,6 +169,12 @@ class Onboarder:
         self.note("source_created", "  created source '%s' (%s)", name, res["id"],
                   step="source", name=name, id=res["id"])
         return res, True
+
+    @staticmethod
+    def source_description(app):
+        """The app's own description (or a default) - always carrying the pipeline marker."""
+        desc = text_or(app.get("description"), f"{PIPELINE_MARKER}: {app['appName']}")
+        return desc if PIPELINE_MARKER in desc else f"{desc} ({PIPELINE_MARKER})"
 
     def apply_schema(self, source_id, sch, columns):
         schemas = self.isc.request("GET", f"/v3/sources/{source_id}/schemas") or []

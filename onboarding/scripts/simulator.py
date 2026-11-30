@@ -91,9 +91,9 @@ class FakeISC:
         self.identities[iid] = {"id": iid, "alias": alias, "email": email, "name": name or alias}
         return iid
 
-    def seed_source(self, name, connector="delimited-file-angularsc", values=()):
+    def seed_source(self, name, connector="delimited-file-angularsc", values=(), description="Onboarded via pipeline: seeded"):
         src = self.create_source(self.req("POST", "/v3/sources", body={
-            "name": name, "description": "seeded", "connector": connector, "owner": {"id": "x"}}))
+            "name": name, "description": description, "connector": connector, "owner": {"id": "x"}}))
         for v in values:
             self.add_entitlement(src["id"], v)
         return src
