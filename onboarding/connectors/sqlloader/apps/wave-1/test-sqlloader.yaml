@@ -2,14 +2,14 @@
 # To use it: finish the steps in onboarding/connectors/sqlloader/README.md, then rename this file to
 # <your-app>.yaml (drop ".example") and edit the values below.
 apps:
-  - appName: Sample-SqlLoader-App CI/CD
+  - appName: Sample-SqlLoader-App-CICD
     connectorType: sqlloader
     owner: chandra.goli
     # identity alias (or e-mail) of the application owner
     template: default                  # sqlLoaderTemplates.<template> in onboarding/connectors/sqlloader/sqlloader-template.yaml
     application: Sample SqlLoader App
     sqlloader:
-      accountFile: onboarding/connectors/sqlloader/data/{env}/Sample-SqlLoader-App.csv   # uploaded via load-accounts
+      accountFile: onboarding/connectors/sqlloader/data/{env}/Sample-SqlLoader-App-CICD.csv   # uploaded via load-accounts
     accessProfiles:
       - name: Sample SqlLoader App - Approver
         entitlementValues: [APPROVER]
