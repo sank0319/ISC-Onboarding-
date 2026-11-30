@@ -105,3 +105,11 @@ The exact connector attribute names (URL, driver, account query) and whether the
 ## Where to look
 [`jdbc.py`](../../scripts/connectors/jdbc.py), [`_sourcetemplate.py`](../../scripts/connectors/_sourcetemplate.py) (all checks and
 the create flow), [`discover.py`](../../scripts/discover.py) (reading a working source), [`docs/status.md`](../../../docs/status.md).
+
+## The `client` template
+
+`template: client` in an app YAML selects `jdbcTemplates.client` in `jdbc-template.yaml`: connector `jdbc-angularsc` on the
+IAMPru Non-Prod Cluster, with the attribute set used by the client's existing JDBC sources. Set `driverClass`, `SQL`, `url` and
+`user` in the app; the password stays in `secretEnv` (`JDBC_PASSWORD`). Validation rejects unfilled `REPLACE_*` values and
+any `SQL` that is not a read-only `SELECT`. The database driver file (some drivers must be uploaded to the source) is not
+handled by the pipeline yet.
