@@ -87,3 +87,10 @@ Same as the Delimited File connector: [`../delimited/README.md`](../delimited/RE
 ## Where to look
 Code: [`sqlloader.py`](../../scripts/connectors/sqlloader.py). Shared steps: [`onboarder.py`](../../scripts/onboarder.py).
 Discovery: [`discover.py`](../../scripts/discover.py). Status: [`docs/status.md`](../../../docs/status.md).
+
+## The `client` template
+
+`template: client` in an app YAML selects `sqlLoaderTemplates.client` in `sqlloader-template.yaml`: the column layout
+(`Account_ID`, `Account_Name`, `Usr_Group`, `Correlation_Key`, `Usr_Entlmt`, `Usr_Permis`, `Last_Login`, `Last_Pwd_Chg`)
+and row merging (`mergeRows` on `Usr_Group`) used by the client's existing SQL Loader sources. Its feed CSV needs exactly
+those column headers. The `default` template is unchanged.
