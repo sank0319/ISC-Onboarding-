@@ -15,3 +15,22 @@ sqlLoaderTemplates:
     correlation:
       - identityAttr: uid
         accountAttr: USER_ID
+
+  # "client": the column layout and row merging used by the client's existing SQL Loader sources
+  # (for example PACS - Coupa-SQLLOADER). Use it with `template: client` in the app YAML.
+  # The feed CSV needs exactly these column headers. Several rows for one user (one per group) are merged into one account.
+  client:
+    connector: delimited-file-angularsc
+    connectorAttributes:
+      delimiter: ","
+      hasHeader: true
+      mergeRows: true
+      mergeColumns: [Usr_Group]
+    schema:
+      identityAttribute: Account_ID
+      displayAttribute: Account_Name
+      attributes: [Account_ID, Account_Name, Usr_Group, Correlation_Key, Usr_Entlmt, Usr_Permis, Last_Login, Last_Pwd_Chg]
+      entitlementColumns: [Usr_Group]
+    correlation:
+      - identityAttr: uid
+        accountAttr: Correlation_Key
