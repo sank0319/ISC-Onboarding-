@@ -16,3 +16,30 @@ jdbcTemplates:
     correlation:
       - identityAttr: uid
         accountAttr: USER_ID
+
+  # "client": modelled on the client's existing JDBC sources (connector jdbc-angularsc on the IAMPru Non-Prod Cluster).
+  # Use it with `template: client` in the app YAML, and fill in the REPLACE_* values for your database.
+  client:
+    connector: jdbc-angularsc
+    clusterId: c4580e9ed6fd48abbebdf6e5bd0785af   # IAMPru Non-Prod Cluster
+    connectorAttributes:
+      connectionType: direct
+      databaseName: Other
+      useQuery: true
+      testConnSQL: select 1
+      healthCheckTimeout: 45
+      mergeRows: true
+      mergeColumns: [FUNCTION_POINT]
+      indexColumns: [APP_USER_ID]
+      driverClass: REPLACE_WITH_DRIVER_CLASS         # the database vendor's JDBC driver class
+      SQL: REPLACE_WITH_READ_ONLY_ACCOUNT_SELECT     # a SELECT only; never an UPDATE, INSERT or DELETE
+    secretEnv:
+      password: JDBC_PASSWORD
+    schema:
+      identityAttribute: APP_USER_ID
+      displayAttribute: APP_USER_NAME
+      attributes: [APP_USER_ID, APP_USER_NAME, FUNCTION_POINT, USR_ROLE, USR_GROUP, CORRELATION_KEY]
+      entitlementColumns: [FUNCTION_POINT]
+    correlation:
+      - identityAttr: uid
+        accountAttr: CORRELATION_KEY
