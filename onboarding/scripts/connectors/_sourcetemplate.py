@@ -17,6 +17,7 @@ from validation import source_app_problems
 
 SECRET_KEY = re.compile(r"pass|secret|token|credential|private", re.I)
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9_]*$")
+READ_ONLY_SQL = re.compile(r"^\s*(select|with)\b", re.I)
 
 
 class SourceTemplate(Connector):
@@ -49,6 +50,12 @@ class SourceTemplate(Connector):
         for key, value in attrs.items():
             if SECRET_KEY.search(str(key)) and value not in (None, ""):
                 errs.append(f"{self.type} connectorAttributes.{key} looks like a credential: use secretEnv, not YAML")
+        for key, value in attrs.items():
+            if isinstance(value, str) and value.startswith("REPLACE"):
+                errs.append(f"{self.type} connectorAttributes.{key} is still a placeholder ({value}): set the real value")
+            if key.rsplit(".", 1)[-1] in ("SQL", "getObjectSQL", "testConnSQL") and isinstance(value, str) \
+                    and not READ_ONLY_SQL.match(value) and not value.startswith("REPLACE"):
+                errs.append(f"{self.type} connectorAttributes.{key} must be a read-only SELECT (the pipeline never writes to the database)")
         url = attrs.get("url")
         if self.url_prefix and url is not None and not str(url).startswith(self.url_prefix):
             errs.append(f"{self.type} connectorAttributes.url must start with '{self.url_prefix}'")
