@@ -48,11 +48,11 @@ docs/examples/                     batch-01.yaml (example, outside the default g
 
 | Note | Reason |
 |---|---|
-| IIQ Easy Transfer (IIQ XML -> CSV), IIQ Export, IIQ Import | Server-side migration tooling. Chandra: CI/CD does not need it, only the CSV files. |
+| IIQ Easy Transfer (IIQ XML -> CSV), IIQ Export, IIQ Import | Server-side migration tooling. Client lead: CI/CD does not need it, only the CSV files. |
 | Sequential analyze / transfer / validate / load / scorecard stages | Same: part of the IIQ migration, not of this pipeline. |
-| Migration application-creation and dependency files | Chandra: not required by CI/CD. |
+| Migration application-creation and dependency files | Client lead: not required by CI/CD. |
 | Temp files, file state, secrets storage folders | The pipeline writes none (state is in ISC; secrets are in Vault). Nothing added to `.gitignore` for them. |
-| Active Directory layout | Chandra: AD is implemented differently; to be discussed with Abhijeet. AD keeps its current behaviour and a provisional folder shape (`ad/`, `-group.csv`); revisit after that call. |
+| Active Directory layout | Client lead: AD is implemented differently; to be discussed with the AD engineer. AD keeps its current behaviour and a provisional folder shape (`ad/`, `-group.csv`); revisit after that call. |
 | "Views" split during creation | Covered by waves/folders; no separate concept. |
 | 2HK 14-day period and manual process | Process discussion with the LBUs, not code. |
 | Full SIT | Later phase; only the simple evidence checklist is added. |
