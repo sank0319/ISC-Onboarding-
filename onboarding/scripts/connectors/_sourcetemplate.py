@@ -32,6 +32,8 @@ class SourceTemplate(Connector):
 
     def validate(self, app, defaults):
         errs = source_app_problems(app)
+        if "createOnly" in app and not isinstance(app["createOnly"], bool):
+            errs.append("createOnly must be true or false")
         name, tpl = self.template(defaults, app)
         if tpl is None:
             return errs + [f"{self.templates_key}.{name} not found in defaults"]
@@ -86,5 +88,9 @@ class SourceTemplate(Connector):
         if created or app.get("reapplyConfig"):
             ob.apply_schema(source["id"], tpl["schema"], tpl["schema"]["attributes"])
             ob.apply_correlation(source["id"], tpl["correlation"])
+        if app.get("createOnly"):  # source, schema and correlation only: no aggregation, no entitlements, no application
+            result["note"] = "createOnly: source, schema and correlation created; aggregation and access build skipped"
+            ob.note("create_only", "  createOnly: stopping before aggregation (no data read, no application built)", step="aggregate")
+            return
         ob.aggregate(source["id"])
         ob.finish_non_ad(app, source, result)
