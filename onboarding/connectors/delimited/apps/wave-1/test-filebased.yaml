@@ -1,0 +1,20 @@
+# File Based test app for the client sandbox (iampru-dev). Column names follow the client's existing Delimited File sources;
+# the correlation (uid -> Correlation_Key) is still to be confirmed with the client team.
+apps:
+  - appName: Sample-FileBased-App-CICD
+    connectorType: delimited
+    owner: chandra.goli
+    application: Sample FileBased App CICD
+    delimited:
+      accountFile: onboarding/connectors/delimited/data/{env}/Sample-FileBased-App-CICD.csv
+      schema:
+        identityAttribute: Account_ID
+        displayAttribute: Account_Name
+        entitlementColumns: [Usr_Group]
+        multiValued: [Usr_Group]
+      correlation:
+        - identityAttr: uid
+          accountAttr: Correlation_Key
+    accessProfiles:
+      - name: Sample FileBased App CICD - Approver
+        entitlementValues: [APPROVER]
