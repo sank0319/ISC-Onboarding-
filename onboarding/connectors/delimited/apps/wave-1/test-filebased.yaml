@@ -7,6 +7,11 @@ apps:
     application: Sample FileBased App CICD
     delimited:
       accountFile: onboarding/connectors/delimited/data/{env}/Sample-FileBased-App-CICD.csv
+      # Separate entitlement file: friendly names for the groups (the client's File Based sources have one)
+      entitlementFile:
+        path: onboarding/connectors/delimited/data/{env}/Sample-FileBased-App-CICD-group.csv
+        identityAttribute: Group_Code
+        displayAttribute: Group_Display_Value
       connectorAttributes:
         mergeRows: true
         mergeColumns: [Usr_Group]
