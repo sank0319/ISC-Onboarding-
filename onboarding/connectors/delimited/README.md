@@ -12,6 +12,29 @@ requestable. It also serves the "File Based" connector of the schedule: the same
 | Feed file | yes, one CSV per app (`data/<env>/<source name>.csv`) |
 | Status | verified on `iampru-dev` (upload through the File Upload Utility): `Sample-FileBased-App-CICD` |
 
+## File Based
+"File Based" in the schedule is this connector with the client's column layout. There is no separate connector or folder for it:
+the app is `connectorType: delimited`, in this folder.
+
+| | |
+|---|---|
+| Test app | [`apps/wave-1/test-filebased.yaml`](apps/wave-1/test-filebased.yaml): `Sample-FileBased-App-CICD`, owner a real alias in the client tenant |
+| Feed | [`data/sandbox/Sample-FileBased-App-CICD.csv`](data/sandbox/Sample-FileBased-App-CICD.csv): two accounts |
+| Columns | `Account_ID`, `Account_Name`, `Usr_Group`, `Correlation_Key`, `Usr_Entlmt`, `Usr_Permis`, `Last_Login`, `Last_Pwd_Chg` |
+| Schema | identity `Account_ID`, display `Account_Name`, entitlement `Usr_Group` (multi-valued) |
+| Row merging | `mergeRows: true`, `mergeColumns: [Usr_Group]`, `indexColumns: [Account_ID]`: one row per user per group becomes one account |
+| Correlation | `uid` to `Correlation_Key` (applied by the pipeline, read back with *ISC discover* `what = source`) |
+| Reference | copied from the client's source `PCA - OneStream` (read with *ISC discover*) |
+| Group file | not used, because the client's own File Based sources have none; see "Separate entitlement (group) file" below |
+
+To test it: run **ISC Bulk Onboarding** on `sandbox` with the apps glob
+`onboarding/connectors/delimited/apps/wave-1/test-filebased.yaml`, first with `dry_run` on, then off, then once more (the
+repeat run must reuse the source and create no duplicate). Check the result with **ISC discover**: `what = source` (connector,
+schema, correlation) and `what = entitlements` (entitlements and their links), with the exact source name as `query`.
+
+Verified on `iampru-dev`: source, schema, correlation, upload, requestable entitlements, application and access profile. Not yet
+checked: the account count in the ISC UI, which needs someone with UI access.
+
 ## What is in this folder
 | Path | What it is | Rule |
 |---|---|---|

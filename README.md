@@ -21,7 +21,7 @@ Status snapshot (dated, with what is verified and what is not): [`docs/status.md
 ### Connectors
 | `connectorType` | What it creates | Feed | Cluster | Status | Docs |
 |---|---|---|---|---|---|
-| `delimited` | Delimited File source from a CSV (also "File Based") | CSV uploaded | no | **Verified** on `iampru-dev` (File Upload Utility upload) | [README](onboarding/connectors/delimited/README.md) |
+| `delimited` | Delimited File source from a CSV (also "File Based") | CSV uploaded | no | **Verified** on `iampru-dev` (File Upload Utility upload) | [README](onboarding/connectors/delimited/README.md), [File Based](onboarding/connectors/delimited/README.md#file-based) |
 | `sqlloader` | Delimited File source from a predefined SQL Loader template (`default` and `client`) | CSV uploaded | no | **Verified** on `iampru-dev` (`default`); `client` built | [README](onboarding/connectors/sqlloader/README.md) |
 | `ad` | Governance groups, approvers and access profiles on an existing AD source | group export | n/a | Built (missing: an AD source and export on the tenant to test against) | [README](onboarding/connectors/ad/README.md) |
 | `jdbc` | JDBC source on a virtual appliance (`default` and `client` templates) | none | yes | Source creation **verified** on `iampru-dev` with dummy details (`createOnly`); needs the client's database | [README](onboarding/connectors/jdbc/README.md) |
