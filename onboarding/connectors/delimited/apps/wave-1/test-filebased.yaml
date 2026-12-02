@@ -5,6 +5,7 @@ apps:
     connectorType: delimited
     owner: chandra.goli
     application: Sample FileBased App CICD
+    reapplyConfig: true   # TEMPORARY: re-applies schema, group link and correlation on the existing source. Remove after one good run.
     delimited:
       accountFile: onboarding/connectors/delimited/data/{env}/Sample-FileBased-App-CICD.csv
       # Separate entitlement file: friendly names for the groups (the client's File Based sources have one)
