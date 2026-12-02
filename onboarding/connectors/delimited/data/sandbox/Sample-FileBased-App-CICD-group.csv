@@ -1,0 +1,3 @@
+Group_Code,Group_Description,Group_Display_Value
+APPROVER,Can approve requests,Approver
+VIEWER,Read-only access,Viewer
