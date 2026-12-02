@@ -118,3 +118,19 @@ def test_only_read_only_sql_is_accepted(jdbc_app, defaults, sql):
 def test_select_sql_is_accepted(jdbc_app, defaults, sql):
     jdbc_app["jdbc"]["connectorAttributes"]["SQL"] = sql
     assert errors(jdbc_app, defaults) == []
+
+
+def test_create_only_stops_before_aggregation(jdbc_app, defaults, pw):
+    from onboarder import Onboarder
+    from simulator import rehearsal_isc
+    jdbc_app["createOnly"] = True
+    isc = rehearsal_isc([jdbc_app], defaults, False)
+    res = Onboarder(isc, defaults).run(jdbc_app)
+    assert res["status"] == "ok" and "createOnly" in res["note"]
+    assert isc.called("POST", "/v3/sources") and isc.called("PUT", "/beta/sources/.*/correlation-config")
+    assert not isc.called("POST", "load-accounts") and not isc.apps and not isc.aps
+
+
+def test_create_only_must_be_a_boolean(jdbc_app, defaults):
+    jdbc_app["createOnly"] = "yes"
+    assert any("createOnly must be true or false" in e for e in errors(jdbc_app, defaults))
