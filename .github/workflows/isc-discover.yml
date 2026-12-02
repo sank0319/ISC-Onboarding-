@@ -9,9 +9,9 @@ on:
         options: [sandbox-readonly, sandbox]
         default: sandbox
       what:
-        description: "connectors = connector types, sources = existing sources, source = one source in detail"
+        description: "connectors = connector types, sources = existing sources, source = one source in detail, entitlements = a source's schemas and entitlements"
         type: choice
-        options: [connectors, sources, source]
+        options: [connectors, sources, source, entitlements]
         default: connectors
       template:
         description: "For 'source': which connector template block to print (for onboarding/connectors/<type>/<type>-template.yaml)"
