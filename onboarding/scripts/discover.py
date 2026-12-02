@@ -144,15 +144,38 @@ def show_source(isc, name, kind="sqlloader"):
     return 0
 
 
+def show_entitlements(isc, name):
+    """The source's schemas (entitlement links) and every entitlement ISC holds for it: for debugging access profiles."""
+    found = isc.request("GET", "/v3/sources", params={"filters": f'name eq "{name.replace(chr(34), "")}"', "limit": 2})
+    if not found:
+        print(f"no source named '{name}'")
+        return 1
+    sid = found[0]["id"]
+    print(f"Source: {found[0].get('name')} ({sid})")
+    for sch in isc.request("GET", f"/v3/sources/{sid}/schemas") or []:
+        print(f"schema name={sch.get('name')} nativeObjectType={sch.get('nativeObjectType')} "
+              f"identity={sch.get('identityAttribute')} display={sch.get('displayAttribute')}")
+        for a in sch.get("attributes") or []:
+            if a.get("isEntitlement") or a.get("isGroup") or a.get("schemaObjectType"):
+                print(f"  attribute {a.get('name')}: isEntitlement={a.get('isEntitlement')} isGroup={a.get('isGroup')} "
+                      f"schemaObjectType={a.get('schemaObjectType')} isMulti={a.get('isMulti')}")
+    ents = isc.get_all("/beta/entitlements", params={"filters": f'source.id eq "{sid}"'})
+    print(f"{len(ents)} entitlement(s):")
+    for e in ents:
+        print(f"  id={e.get('id')} value={e.get('value')!r} name={e.get('name')!r} attribute={e.get('attribute')!r} "
+              f"schema={e.get('schema') or e.get('sourceSchemaObjectType')!r} requestable={e.get('requestable')}")
+    return 0
+
+
 def main(argv=None, isc=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["connectors", "sources", "source"])
+    p.add_argument("what", choices=["connectors", "sources", "source", "entitlements"])
     p.add_argument("--query", default=None, help="text to look for (default: sql; required for 'source')")
     p.add_argument("--template", choices=sorted(TEMPLATE_KEYS), default="sqlloader",
                    help="which template block for onboarding/connectors/<type>/template.yaml 'source' prints (default: sqlloader)")
     args = p.parse_args(argv)
-    if args.what == "source" and not args.query:
-        p.error("'source' needs --query \"<source name>\"")
+    if args.what in ("source", "entitlements") and not args.query:
+        p.error(f"'{args.what}' needs --query \"<source name>\"")
     query = args.query if args.query is not None else "sql"
     try:
         if isc is None:
@@ -163,6 +186,8 @@ def main(argv=None, isc=None):
                             base_url=creds.get("ISC_BASE_URL"))
         if args.what == "source":
             return show_source(isc, query, args.template)
+        if args.what == "entitlements":
+            return show_entitlements(isc, query)
         return {"connectors": show_connectors, "sources": show_sources}[args.what](isc, query)
     except (SecretsError, ISCError) as e:
         print(f"discover failed: {e}", file=sys.stderr)
