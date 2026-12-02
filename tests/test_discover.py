@@ -113,3 +113,23 @@ def test_source_without_correlation_says_so_and_keeps_the_placeholder(capsys):
     assert discover.main(["source", "--query", "HR Loader"], isc=isc) == 0
     out = capsys.readouterr().out
     assert "correlation: none found" in out and "REPLACE_WITH_ACCOUNT_ATTRIBUTE" in out
+
+
+def test_entitlements_lists_schema_links_and_entitlements_read_only(capsys):
+    class Ents(StubISC):
+        def get_all(self, path, params=None):
+            self.calls.append(("GET", path))
+            return [{"id": "e1", "value": "APPROVER", "name": "Approver", "attribute": "Usr_Group", "requestable": True}]
+
+        def request(self, method, path, **kw):
+            self.calls.append((method, path))
+            if path == "/v3/sources":
+                return self.sources
+            return [{"name": "User", "nativeObjectType": "User", "identityAttribute": "A", "displayAttribute": "B",
+                     "attributes": [{"name": "Usr_Group", "isEntitlement": True, "isGroup": False,
+                                     "schemaObjectType": "group"}]}]
+    isc = Ents(sources=[SRC])
+    assert discover.main(["entitlements", "--query", "HR Loader"], isc=isc) == 0
+    out = capsys.readouterr().out
+    assert "1 entitlement(s)" in out and "value='APPROVER'" in out and "schemaObjectType=group" in out
+    assert all(m == "GET" for m, _ in isc.calls)
