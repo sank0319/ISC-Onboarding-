@@ -16,7 +16,9 @@ Jobs:
 - **`plan`** (pull requests only): environment `sandbox-readonly`; `onboard.py --dry-run`; uploads `plan-report` and `plan-logs`.
   It never pushes anything.
 - **`apply`** (manual only): environment = the `target` input; optional File Upload Utility install; runs `onboard.py`;
-  uploads `onboarding-report-<target>` and `onboarding-logs-<target>`; commits new run logs to the branch.
+  uploads `onboarding-report-<target>` and `onboarding-logs-<target>`; commits new run logs to the branch **only when the
+  repository is private** (the logs hold client names and ids). A real run (`dry_run` off) is accepted only from `main`;
+  a dry run can start from any branch.
 
 Manual inputs: `target` (`sandbox` or `production`), `apps` (glob, default `onboarding/connectors/*/apps/**/*.yaml`), `wave`
 (empty = all), `apps_csv` (optional selection file), `dry_run` (default **true**).
@@ -28,8 +30,10 @@ token and lists 5 source names. Use it first on a new environment, and to copy t
 Input: `target` (`sandbox-readonly`, `sandbox`, `production`).
 
 ## ISC discover (read-only)
-Inputs: `target` (`sandbox-readonly`, `sandbox`), `what` (`connectors`, `sources`, `source`), `template` (`sqlloader`, `jdbc`,
+Inputs: `target` (`sandbox-readonly`, `sandbox`), `what` (`connectors`, `sources`, `source`, `entitlements`), `template` (`sqlloader`, `jdbc`,
 `api`, `windows`, `linux`; used with `what = source`), `query` (text to look for, or the exact source name).
+`what = entitlements` prints a source's schemas (which columns are entitlement or group links) and every entitlement ISC holds
+for it; `what = source` also prints the source's correlation.
 Output goes to the job log; credential-looking values are masked, but read it before sharing it.
 
 ## Offline rehearsal
@@ -38,7 +42,7 @@ Installs `requirements.txt` and `requirements-dev.txt`, runs `python -m pytest -
 inactive `.yaml.example` samples** against the in-memory simulator. It uses no credentials.
 
 ## GitHub environments, variables and secrets
-Create three **environments**: `sandbox-readonly`, `sandbox`, `production` (add required reviewers to `production`).
+Create three **environments**: `sandbox-readonly`, `sandbox`, `production` (add required reviewers to `production`, and restrict the deployment branches of `sandbox` and `production` to `main`). Each environment needs the Vault variables below, or its jobs stop with "No credentials found". `sandbox-readonly` only protects anything if its Vault role points to a separate read-only API client.
 
 | Name | Kind | Used for |
 |---|---|---|
@@ -47,7 +51,7 @@ Create three **environments**: `sandbox-readonly`, `sandbox`, `production` (add 
 | `VAULT_AUTH_MOUNT`, `VAULT_KV_MOUNT` | variable, optional | defaults `jwt` and `secret` |
 | `ISC_BASE_URL` | Vault secret key, optional | API base URL for tenants outside `identitynow.com`. Read from the Vault secret only; a GitHub variable of this name is not used |
 | `FILE_UPLOAD_JAR_URL`, `FILE_UPLOAD_JAR_SHA256` | variable, optional | switch on the File Upload Utility (URL must start `https://github.com/sailpoint-oss/`; the checksum is mandatory) |
-| `JDBC_PASSWORD` | secret | database password for JDBC apps (stopgap; only read when a source is created) |
+| `JDBC_PASSWORD` | secret | database password for JDBC apps (stopgap; only read when a source is created). Put it in the `sandbox` environment only, never `sandbox-readonly` |
 | `ISC_TENANT`, `ISC_CLIENT_ID`, `ISC_CLIENT_SECRET` | secret, **legacy, no longer passed to any job** | keys of the Vault secret; delete the old GitHub secrets |
 
 Every job that talks to ISC has `permissions: id-token: write` so it can request the GitHub OIDC token that Vault verifies.
@@ -58,6 +62,7 @@ Details of the Vault setup: the main [README](../../README.md#credentials-hashic
 - Never echo a secret or put one in a command line; pass it through `env:`.
 - A new secret that a connector reads through `secretEnv` (for example `API_TOKEN`, `WINDOWS_PASSWORD`, `LINUX_PASSWORD`)
   must be added to the **Onboard apps** step's `env:` block in `isc-onboarding.yml`; only `JDBC_PASSWORD` is wired today.
+- Do not add `ISC_TENANT`, `ISC_CLIENT_ID`, `ISC_CLIENT_SECRET` or `ISC_BASE_URL` to a job: credentials come from Vault only.
 - After a change, run the **Offline rehearsal** workflow and a dry run on `sandbox`.
 
 ## Where to look
