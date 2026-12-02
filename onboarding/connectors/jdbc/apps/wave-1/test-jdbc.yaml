@@ -1,0 +1,21 @@
+# JDBC test app for the client sandbox (iampru-dev) with DUMMY database details: the host never resolves, so no data is read.
+# createOnly: the pipeline creates the source, schema and correlation, then stops (no aggregation, no application).
+# When the real database details arrive: change url/user/SQL, set JDBC_PASSWORD to the real password, remove createOnly.
+apps:
+  - appName: Sample-JDBC-App-CICD
+    connectorType: jdbc
+    owner: chandra.goli
+    template: client                    # jdbcTemplates.client in onboarding/connectors/jdbc/jdbc-template.yaml
+    application: Sample JDBC App CICD
+    createOnly: true
+    jdbc:
+      connectorAttributes:              # merged onto the client template (no passwords here)
+        url: jdbc:db2://dummy-db.example.invalid:50000/DUMMYDB
+        user: dummy_readonly_user
+        driverClass: com.ibm.db2.jcc.DB2Driver     # check against PRUHK - PruCashier JDBC (discover) before the real run
+        SQL: select APP_USER_ID, APP_USER_NAME, FUNCTION_POINT, USR_ROLE, USR_GROUP, CORRELATION_KEY from DUMMY_SCHEMA.DUMMY_TABLE
+      secretEnv:
+        password: JDBC_PASSWORD         # environment variable holding the database password
+    accessProfiles:
+      - name: Sample JDBC App CICD - Approver
+        entitlementValues: [APPROVER]
