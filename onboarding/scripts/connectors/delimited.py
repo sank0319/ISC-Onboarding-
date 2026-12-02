@@ -1,5 +1,7 @@
 """Delimited-file connector: create source, schema from the file header, correlation, upload and
 aggregate the account feed, make entitlements requestable (L1 Manager -> L2 Source Owner)."""
+from pathlib import Path
+
 from common import deep_merge, read_csv
 from connectors import Connector, register
 from validation import read_csv_checked, source_app_problems
@@ -13,7 +15,14 @@ class Delimited(Connector):
         errs = source_app_problems(app)
         if not (defaults.get("connectors") or {}).get("delimited"):
             errs.append("defaults connectors.delimited not set")
-        return errs + self.problems(app.get("delimited") or {}, defaults)
+        dl = app.get("delimited") or {}
+        ef = dl.get("entitlementFile")
+        if isinstance(ef, dict) and isinstance(ef.get("path"), str):
+            want = f"{app.get('sourceName', app.get('appName'))}-group.csv"
+            parts = Path(ef["path"]).parts  # {env} may or may not be filled in yet
+            if parts[-5:-2] != ("connectors", "delimited", "data") or parts[-1] != want:
+                errs.append(f"delimited.entitlementFile.path must be .../connectors/delimited/data/{{env}}/{want}, got {ef['path']}")
+        return errs + self.problems(dl, defaults)
 
     @staticmethod
     def problems(dl, d):
@@ -31,6 +40,7 @@ class Delimited(Connector):
         elif not (isinstance(corr, list) and all(isinstance(r, dict) and r.get("identityAttr") and r.get("accountAttr")
                                                  for r in corr)):
             errs.append("delimited.correlation entries need identityAttr and accountAttr")
+        errs += Delimited.entitlement_file_problems(dl, d)
         if not dl.get("accountFile"):
             return errs + ["delimited.accountFile missing"]
         delim = deep_merge(d.get("delimitedConnectorAttributes"), dl.get("connectorAttributes")).get("delimiter", ",")
@@ -51,20 +61,60 @@ class Delimited(Connector):
                  if isinstance(c, str) and c and c not in columns]
         return errs
 
+    @staticmethod
+    def entitlement_file_problems(dl, d):
+        """Optional separate entitlement ("group") file: friendly names for the entitlement values."""
+        ef = dl.get("entitlementFile")
+        if ef is None:
+            return []
+        if not isinstance(ef, dict):
+            return ["delimited.entitlementFile must be a mapping with path, identityAttribute and displayAttribute"]
+        errs = [f"delimited.entitlementFile.{k} missing" for k in ("path", "identityAttribute", "displayAttribute")
+                if not isinstance(ef.get(k), str) or not ef[k]]
+        if errs:
+            return errs
+        delim = deep_merge(d.get("delimitedConnectorAttributes"), dl.get("connectorAttributes")).get("delimiter", ",")
+        header, rows, file_errs = read_csv_checked(ef["path"], delim, "delimited.entitlementFile.path")
+        if file_errs:
+            return file_errs
+        if any(not c.strip() for c in header) or len(set(header)) != len(header):
+            errs.append("entitlementFile header has a blank or duplicate column name")
+        if not rows:
+            errs.append("entitlementFile has no rows")
+        errs += [f"column '{ef[k]}' ({k}) not in entitlementFile header {header}"
+                 for k in ("identityAttribute", "displayAttribute") if ef[k] not in header]
+        return errs
+
+    @staticmethod
+    def group_attributes(ef, header, attrs):
+        """group.* connector attributes the source needs for its entitlement file (the client's settings)."""
+        delim = attrs.get("delimiter", ",")
+        return {"group.columnNames": header, "group.hasHeader": True, "group.delimiter": delim,
+                "group.filetransport": "local", "group.host": "local", "group.partitionMode": "disabled",
+                "group.filterEmptyRecords": True, "group.mergeRows": False}
+
     def handle(self, ob, app, result):
         dl = app["delimited"]
         attrs = deep_merge(ob.d.get("delimitedConnectorAttributes"), dl.get("connectorAttributes"))
         header, _ = read_csv(dl["accountFile"], attrs.get("delimiter", ","))
         columns = dl["schema"].get("attributes") or header
+        ef = dl.get("entitlementFile")
+        ef_header = read_csv(ef["path"], attrs.get("delimiter", ","))[0] if ef else None
+        if ef:
+            attrs = {**self.group_attributes(ef, ef_header, attrs), **attrs}
         source, created = ob.ensure_source(app, ob.d["connectors"]["delimited"], attrs)
         result["source"] = "created" if created else "existing"
         if source.get("_dry"):
             result["note"] = f"dry-run: schema from {len(columns)} columns + correlation + upload planned"
             return
         if created or app.get("reapplyConfig"):
-            ob.apply_schema(source["id"], dl["schema"], columns)
+            ob.apply_schema(source["id"], dl["schema"], columns, ent_object_type="group" if ef else None)
+            if ef:
+                ob.apply_group_schema(source["id"], ef_header, ef["identityAttribute"], ef["displayAttribute"])
             ob.apply_correlation(source["id"], dl["correlation"])
         ob.aggregate(source["id"], dl["accountFile"])
+        if ef:
+            ob.load_entitlement_file(source["id"], ef["path"])
         ob.finish_non_ad(app, source, result)
 
     def feed(self, app):
