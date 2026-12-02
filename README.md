@@ -21,21 +21,21 @@ Status snapshot (dated, with what is verified and what is not): [`docs/status.md
 ### Connectors
 | `connectorType` | What it creates | Feed | Cluster | Status | Docs |
 |---|---|---|---|---|---|
-| `delimited` | Delimited File source from a CSV | CSV uploaded | no | **Verified** (File Upload Utility upload, run #31) | [README](onboarding/connectors/delimited/README.md) |
-| `sqlloader` | Delimited File source from a predefined SQL Loader template | CSV uploaded | no | Built | [README](onboarding/connectors/sqlloader/README.md) |
+| `delimited` | Delimited File source from a CSV (also "File Based") | CSV uploaded | no | **Verified** on `iampru-dev` (File Upload Utility upload) | [README](onboarding/connectors/delimited/README.md) |
+| `sqlloader` | Delimited File source from a predefined SQL Loader template (`default` and `client`) | CSV uploaded | no | **Verified** on `iampru-dev` (`default`); `client` built | [README](onboarding/connectors/sqlloader/README.md) |
 | `ad` | Governance groups, approvers and access profiles on an existing AD source | group export | n/a | Built (missing: an AD source and export on the tenant to test against) | [README](onboarding/connectors/ad/README.md) |
-| `jdbc` | JDBC source on a virtual appliance | none | yes | Built; needs script name and cluster ID | [README](onboarding/connectors/jdbc/README.md) |
+| `jdbc` | JDBC source on a virtual appliance (`default` and `client` templates) | none | yes | Source creation **verified** on `iampru-dev` with dummy details (`createOnly`); needs the client's database | [README](onboarding/connectors/jdbc/README.md) |
 | `api` | Web-services source | none | normally no | Built; needs script name | [README](onboarding/connectors/api/README.md) |
 | `windows` | Windows source on a virtual appliance | none | yes | Built; needs script name and cluster ID | [README](onboarding/connectors/windows/README.md) |
 | `linux` | Linux (SSH) source on a virtual appliance | none | yes | Built; needs script name and cluster ID | [README](onboarding/connectors/linux/README.md) |
-| "File Based" (schedule 1-7 Dec) | possibly the same as Delimited File | | | Planned (missing: confirmation from the coworker of what it means) | |
+| "File Based" (schedule 1-7 Dec) | the `delimited` connector with the client's columns and row merging (`test-filebased.yaml`) | CSV uploaded | no | **Verified** on `iampru-dev` | [README](onboarding/connectors/delimited/README.md) |
 
 ### Workflows ([`.github/workflows/`](.github/workflows/README.md))
 | Workflow file | Purpose | Status |
 |---|---|---|
-| `isc-onboarding.yml` | validate; dry-run plan on pull requests; manual apply (sandbox or production) with optional File Upload Utility | Verified on sandbox (missing: the run numbers or dates of those runs) |
-| `isc-connectivity-test.yml` | Vault login, token, list up to 5 sources | Verified (missing: the date of the passing run; see [Credentials](#credentials-hashicorp-vault)) |
-| `isc-discover.yml` | read-only lookup of connector script names and a working source's settings | Verified (found the SQL Loader and Delimited File connector names) |
+| `isc-onboarding.yml` | validate; dry-run plan on pull requests; manual apply (sandbox or production) with optional File Upload Utility. A real run (`dry_run` off) starts only from `main`; run logs are committed only when the repository is private | Verified on `sandbox` |
+| `isc-connectivity-test.yml` | Vault login, token, list up to 5 sources | Verified (see [Credentials](#credentials-hashicorp-vault)) |
+| `isc-discover.yml` | read-only lookup (GET only) of connector script names, existing sources, one source's settings and correlation, and a source's schemas and entitlements (`what = entitlements`) | Verified |
 | `isc-rehearsal.yml` | tests plus offline rehearsal of every config, no tenant, no credentials | Built (missing: a first run on GitHub; it has only been run locally) |
 
 ### Scripts ([`onboarding/scripts/`](onboarding/scripts/README.md))
@@ -68,27 +68,33 @@ Everything the pipeline depends on, including items not yet in use.
 | `sha256sum`, `curl` | verifying and fetching the File Upload Utility in the apply job | `.github/workflows/isc-onboarding.yml` | Used by the apply job (missing: a logged run of the download step) |
 | Python 3.11 in CI | running the code and the tests in workflows | all workflows | Used by all workflows (missing: a pytest run on Python 3.11; the tests were run locally on Python 3.9 only) |
 | Python libraries `requests`, `PyYAML` (runtime) | HTTP calls, reading YAML | `requirements.txt` | Verified |
-| `pytest` (tests only) | the offline test suite | `requirements-dev.txt`, `tests/` | Verified (858 tests pass locally) |
+| `pytest` (tests only) | the offline test suite | `requirements-dev.txt`, `tests/` | Verified (887 tests pass locally) |
 | `git` and the `github-actions[bot]` identity | committing run logs back to the branch | `isc-onboarding.yml` (apply job) | Verified (missing: confirmation that branch protection allows the bot to push) |
 | `jq` | reading run logs (optional) | by hand, see [Logs](#logs) | optional |
 
 ### Variables and secrets
 Per GitHub environment. Full table and rules: [workflows README](.github/workflows/README.md#github-environments-variables-and-secrets).
-`VAULT_ADDR`, `VAULT_ROLE`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE`, `VAULT_AUTH_MOUNT`, `VAULT_KV_MOUNT`, `ISC_BASE_URL`,
-`FILE_UPLOAD_JAR_URL`, `FILE_UPLOAD_JAR_SHA256` (variables); `JDBC_PASSWORD` (secret); `ISC_TENANT`, `ISC_CLIENT_ID`,
-`ISC_CLIENT_SECRET` (legacy secrets, to be deleted). Environment variables the code reads: [scripts README](onboarding/scripts/README.md#environment-variables-the-code-reads).
+`VAULT_ADDR`, `VAULT_ROLE`, `VAULT_SECRET_PATH`, `VAULT_NAMESPACE`, `VAULT_AUTH_MOUNT`, `VAULT_KV_MOUNT`,
+`FILE_UPLOAD_JAR_URL`, `FILE_UPLOAD_JAR_SHA256` (variables); `JDBC_PASSWORD` (secret, `sandbox` environment only). The ISC credentials and `ISC_BASE_URL` are keys of the Vault secret, not GitHub settings; the old `ISC_TENANT`, `ISC_CLIENT_ID` and `ISC_CLIENT_SECRET` GitHub secrets are no longer used and should be deleted. Environment variables the code reads: [scripts README](onboarding/scripts/README.md#environment-variables-the-code-reads).
 
 Planned, not yet wired into the workflows: `API_TOKEN`, `WINDOWS_PASSWORD`, `LINUX_PASSWORD` (each connector README says how to add them).
 
 ### Planned or not done yet
-- Run the SQL Loader, JDBC, API, Windows, Linux and AD connectors on the tenant (it has been down since about 10 Nov).
+- Run the API, Windows, Linux and AD connectors on the tenant; finish the JDBC run once the client provides a test database.
 - Real connector script names, attribute names and cluster IDs for JDBC, API, Windows and Linux (use the discover workflow).
 - Decide whether the pipeline writes the schema for no-feed connectors or ISC discovers it.
 - Where database and API secrets live (GitHub secret stopgap versus Vault); wire `API_TOKEN`, `WINDOWS_PASSWORD`, `LINUX_PASSWORD` into the workflow if used.
 - Production: Vault role and path, `data/production/` feeds, required reviewers.
 - Housekeeping: delete the legacy `ISC_*` secrets, make the repository private, delete the HCP cluster when finished.
 - Stop tracking `onboarding-report.json` and `.DS_Store` files in git (they are listed in the `.gitignore` now but still tracked; missing: a decision and a `git rm --cached` commit).
-- Confirm what "File Based" means in ISC; confirm the real SQL Loader feed columns.
+- Confirm with the client team the correlation (`uid` to `Correlation_Key` / `CORRELATION_KEY`) and that the test objects (`-CICD`) may be removed.
+
+### Safety controls
+- **Existing client sources are never changed by accident.** New sources carry "Onboarded via pipeline" in their description. The pipeline refuses to reuse or upload to an existing source without that marker unless the app sets `adoptExisting: true`.
+- **Credentials only from Vault** in GitHub Actions; no `ISC_*` secret reaches a job.
+- **Real runs only from `main`**, so reviewed code is what writes to the tenant. A dry run can start from any branch.
+- **Run logs are committed only to a private repository**, because they contain client names and ids.
+- JDBC `SQL` attributes must be a read-only `SELECT`; unfilled `REPLACE_*` placeholders are rejected.
 
 ## Where the documentation is
 Every directory that holds code, configuration, data or docs has a README that says what it is for, what each file does,
@@ -132,7 +138,7 @@ The ISC API client id/secret are read from [HashiCorp Vault](https://www.hashico
 2. Vault's JWT auth method verifies it against GitHub, matches the role's `bound_claims`, and returns a short-lived client token.
 3. The script reads one KV v2 secret (`ISC_TENANT`, `ISC_CLIENT_ID`, `ISC_CLIENT_SECRET`, optional `ISC_BASE_URL`), then revokes the token.
 
-If `VAULT_ADDR` is unset, the `ISC_*` environment variables are used instead: the workflows still pass the `ISC_TENANT`, `ISC_CLIENT_ID`, `ISC_CLIENT_SECRET` environment secrets and the `ISC_BASE_URL` variable for this, so the pipeline keeps working until Vault is ready. If `VAULT_ADDR` is set, `ISC_*` variables are ignored; delete those GitHub secrets once a Vault run has passed.
+If `VAULT_ADDR` is unset (local runs and tests only), the `ISC_*` environment variables are used instead. The workflows no longer pass any `ISC_*` secret or variable: in GitHub Actions the credentials and the API base URL come from Vault only. If `VAULT_ADDR` is set, `ISC_*` variables are ignored. Delete the old `ISC_TENANT`, `ISC_CLIENT_ID` and `ISC_CLIENT_SECRET` GitHub secrets.
 
 ### Vault side (once per GitHub environment)
 Use one secret path, policy and role per environment (`sandbox-readonly`, `sandbox`, `production`). On HCP Vault Dedicated also `export VAULT_NAMESPACE=admin`.

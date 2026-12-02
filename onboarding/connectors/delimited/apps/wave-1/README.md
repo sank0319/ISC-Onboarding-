@@ -21,3 +21,6 @@ The first only validates; the second rehearses the wave against the in-memory IS
 The connector: [`../../README.md`](../../README.md). The folder rules: [`../README.md`](../README.md). Connector code:
 [`onboarding/scripts/connectors/delimited.py`](../../../../scripts/connectors/delimited.py) (for `api`, `jdbc`, `windows` and `linux`,
 the shared base is [`_sourcetemplate.py`](../../../../scripts/connectors/_sourcetemplate.py)).
+
+## What is in here now
+`test-delimited.yaml` (the original pilot, `Test-Delimited-App`) and `test-filebased.yaml` (`Sample-FileBased-App-CICD`, the client's File Based layout). Both are active and create real objects on the sandbox tenant when run.

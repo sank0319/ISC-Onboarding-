@@ -12,8 +12,8 @@ type, the template key and the cluster rule.
 | Code | [`onboarding/scripts/connectors/jdbc.py`](../../scripts/connectors/jdbc.py) (base: `_sourcetemplate.py`) |
 | Virtual appliance cluster | **required**: the source runs on a virtual appliance cluster |
 | Feed file | none |
-| Credential | environment variable named in `secretEnv` (the sample uses `JDBC_PASSWORD`; the code has no default name), never YAML |
-| Status | built and tested offline with made-up hosts; not run on the tenant |
+| Credential | environment variable named in `secretEnv` (the sample uses `JDBC_PASSWORD`; the code has no default name), never YAML. Keep the GitHub secret in the `sandbox` environment only, not `sandbox-readonly` |
+| Status | source creation verified on `iampru-dev` with dummy database details and `createOnly` (`Sample-JDBC-App-CICD`: cluster, schema, correlation and a repeat run that reuses the source); aggregation, application and access profiles wait for the client's test database |
 
 ## What is in this folder
 | Path | What it is | Rule |
@@ -95,7 +95,7 @@ and the common source/application/access-profile checks (names, owner, profile e
    then for real.
 
 ## Not yet confirmed
-The exact connector attribute names (URL, driver, account query) and whether the pipeline should write the schema or ISC should discover it from the query; the real script name and cluster ID; where the database password should live (GitHub secret `JDBC_PASSWORD` is the stopgap, Vault is the alternative).
+The client's test database (host, port, name, read-only user) reachable from the IAMPru Non-Prod Cluster; the driver (class name and whether the JAR must be uploaded: the pipeline cannot upload one yet); the real account query; where the database password should live (GitHub secret `JDBC_PASSWORD` in the `sandbox` environment is the stopgap, Vault is the alternative). The script name (`jdbc-angularsc`) and the cluster are known and verified.
 
 ## Run and test
 - Offline: `python onboarding/scripts/onboard.py --offline --apps "onboarding/connectors/jdbc/apps/**/*.yaml*"`
@@ -109,7 +109,13 @@ the create flow), [`discover.py`](../../scripts/discover.py) (reading a working 
 ## The `client` template
 
 `template: client` in an app YAML selects `jdbcTemplates.client` in `jdbc-template.yaml`: connector `jdbc-angularsc` on the
-IAMPru Non-Prod Cluster, with the attribute set used by the client's existing JDBC sources. Set `driverClass`, `SQL`, `url` and
+IAMPru Non-Prod Cluster, with the attribute set used by the client's existing JDBC sources (copied from `PRUHK - PruCashier JDBC`). Correlation is `uid` to `CORRELATION_KEY`, read back with *ISC discover*. Set `driverClass`, `SQL`, `url` and
 `user` in the app; the password stays in `secretEnv` (`JDBC_PASSWORD`). Validation rejects unfilled `REPLACE_*` values and
 any `SQL` that is not a read-only `SELECT`. The database driver file (some drivers must be uploaded to the source) is not
 handled by the pipeline yet.
+
+## `createOnly`: create the source without reading any data
+
+Add `createOnly: true` to an app to create the source, schema and correlation and stop there: no aggregation, no entitlements, no
+application, no access profiles. Use it to test source creation with dummy database details (a host that never resolves), then remove
+it once the real database details and `JDBC_PASSWORD` are in place. `test-jdbc.yaml` is such an app.

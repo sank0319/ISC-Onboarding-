@@ -10,7 +10,7 @@ data/
 ```
 
 ## What is in here now
-`sandbox/Test-Delimited-App.csv` (pilot feed, columns `EmployeeID, UserName, Role`).
+`sandbox/Test-Delimited-App.csv` (pilot feed, columns `EmployeeID, UserName, Role`), `sandbox/Sample-FileBased-App-CICD.csv` (the client's eight columns, two accounts) and `sandbox/Sample-FileBased-App-CICD-group.csv` (an entitlement file for the optional `entitlementFile` feature; not used by the current test app).
 
 ## Rules
 - **File name:** `<source name>.csv`. Validation rejects a feed path that does not

@@ -21,3 +21,6 @@ The first only validates; the second rehearses the wave against the in-memory IS
 The connector: [`../../README.md`](../../README.md). The folder rules: [`../README.md`](../README.md). Connector code:
 [`onboarding/scripts/connectors/sqlloader.py`](../../../../scripts/connectors/sqlloader.py) (for `api`, `jdbc`, `windows` and `linux`,
 the shared base is [`_sourcetemplate.py`](../../../../scripts/connectors/_sourcetemplate.py)).
+
+## What is in here now
+`sample-sqlloader.yaml.example` (inactive sample) here, and the active `test-sqlloader.yaml` in this folder if present (`Sample-SqlLoader-App-CICD`, owner is a real alias in the client tenant).

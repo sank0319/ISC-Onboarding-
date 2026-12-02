@@ -26,6 +26,7 @@ and a mistake in a config cannot alter the code.
 - A password, token or key never goes in any folder here. See [config/README.md](config/README.md) and the main
   [README](../README.md#credentials-hashicorp-vault).
 - `connectors/*/data/production/*.csv` is git-ignored (personal data).
+- Run logs under `logs/` are committed only when the repository is private (they hold client names and ids).
 - `onboarding-report.json` (repo root) is written by each run. It is git-ignored, but the copy in git is still tracked (missing: a `git rm --cached` commit).
 - Every directory has its own README that says what belongs in it; keep it up to date when you change the folder.
 

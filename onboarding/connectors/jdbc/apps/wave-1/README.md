@@ -21,3 +21,6 @@ The first only validates; the second rehearses the wave against the in-memory IS
 The connector: [`../../README.md`](../../README.md). The folder rules: [`../README.md`](../README.md). Connector code:
 [`onboarding/scripts/connectors/jdbc.py`](../../../../scripts/connectors/jdbc.py) (for `api`, `jdbc`, `windows` and `linux`,
 the shared base is [`_sourcetemplate.py`](../../../../scripts/connectors/_sourcetemplate.py)).
+
+## What is in here now
+`sample-jdbc.yaml.example` (inactive sample) and `test-jdbc.yaml` (`Sample-JDBC-App-CICD`: dummy database details with `createOnly: true`, so it only creates the source, schema and correlation).

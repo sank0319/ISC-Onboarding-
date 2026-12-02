@@ -12,8 +12,8 @@ The matching configuration (templates, app YAMLs, feeds) lives in
 |---|---|---|---|
 | [`__init__.py`](__init__.py) | | The registry: `Connector` base class, `register`, `get`, `discover`, `UnknownConnector`. | |
 | [`_template.py`](_template.py) | | Starter skeleton for a new connector. Not registered (leading `_`). | |
-| [`_sourcetemplate.py`](_sourcetemplate.py) | | `SourceTemplate`, the shared base for JDBC, API, Windows and Linux: template lookup, the common checks, secrets from the environment, source creation, schema and correlation, aggregation without a file. Not registered. | |
-| [`delimited.py`](delimited.py) | `delimited` | Delimited File source from a CSV; schema from the header; upload and aggregate. | [`delimited/`](../../connectors/delimited/README.md) |
+| [`_sourcetemplate.py`](_sourcetemplate.py) | | `SourceTemplate`, the shared base for JDBC, API, Windows and Linux: template lookup, the common checks, secrets from the environment, source creation, schema and correlation, aggregation without a file; `createOnly` (stop after source, schema and correlation); read-only `SQL` and `REPLACE_*` checks. Not registered. | |
+| [`delimited.py`](delimited.py) | `delimited` | Delimited File source from a CSV; schema from the header; upload and aggregate. Optional separate entitlement (group) file: `group.*` attributes, group schema, upload. | [`delimited/`](../../connectors/delimited/README.md) |
 | [`sqlloader.py`](sqlloader.py) | `sqlloader` | Delimited File source from a predefined template (schema and correlation fixed); upload and aggregate. | [`sqlloader/`](../../connectors/sqlloader/README.md) |
 | [`ad.py`](ad.py) | `ad` | No source creation. Governance group, approvers and access profile per AD group in an export. `creates_source = False`. | [`ad/`](../../connectors/ad/README.md) |
 | [`jdbc.py`](jdbc.py) | `jdbc` | `SourceTemplate`, `jdbcTemplates`, cluster required, URL must start `jdbc:`. | [`jdbc/`](../../connectors/jdbc/README.md) |

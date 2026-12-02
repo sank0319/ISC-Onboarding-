@@ -11,7 +11,7 @@ onboarding/logs/<UTC date>/<HHMMSS>Z-<run id>.jsonl
 no README in each date folder because the format is the same for all of them.
 
 ## Where the files come from
-The manual `apply` job commits new files here with the message `chore(logs): onboarding run <id> [skip ci]`.
+The manual `apply` job commits new files here with the message `chore(logs): onboarding run <id> [skip ci]`, but only when the repository is private (the logs contain client names and ids). In a public repository nothing is committed; use the `onboarding-logs-<target>` artifact.
 Pull-request `plan` runs never push; they only upload the folder as the `plan-logs` artifact. If the push fails
 (for example branch protection) the `onboarding-logs-<target>` artifact is the fallback.
 

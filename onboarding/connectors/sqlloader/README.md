@@ -11,12 +11,12 @@ No virtual appliance cluster is needed (ruling from the project coworker).
 | Code | [`onboarding/scripts/connectors/sqlloader.py`](../../scripts/connectors/sqlloader.py) |
 | Virtual appliance cluster | not needed |
 | Feed file | yes, one CSV per app (`data/<env>/<source name>.csv`) |
-| Status | built and tested offline; not yet run on the tenant (tenant down since about 10 Nov) |
+| Status | `default` template verified on `iampru-dev` (`Sample-SqlLoader-App-CICD`); `client` template built and tested offline |
 
 ## What is in this folder
 | Path | What it is | Rule |
 |---|---|---|
-| `sqlloader-template.yaml` | `sqlLoaderTemplates.default`: connector script, file settings, schema and correlation that every SQL Loader app inherits. | Keep the name `<type>-template.yaml`. A template can be added next to `default` and chosen with `template:` in the app. |
+| `sqlloader-template.yaml` | `sqlLoaderTemplates.default` (connector script, file settings, schema and correlation that every SQL Loader app inherits) and `client` (the client's column layout and row merging). | Keep the name `<type>-template.yaml`. A template can be added next to `default` and chosen with `template:` in the app. |
 | `apps/` | App YAMLs; the sample is inactive, see [`apps/README.md`](apps/README.md). | `connectorType: sqlloader`, in `apps/` or `apps/wave-N/`. |
 | `data/` | Feed files, see [`data/README.md`](data/README.md). | `data/sandbox/<source name>.csv`; production is supplied at run time. |
 
@@ -35,7 +35,7 @@ No virtual appliance cluster is needed (ruling from the project coworker).
 apps:
   - appName: Sample-SqlLoader-App
     connectorType: sqlloader
-    owner: Sanson.Seah                   # required
+    owner: your.alias                    # required: identity alias or e-mail that exists in the tenant
     template: default                    # optional: which sqlLoaderTemplates entry (default: "default")
     application: Sample SqlLoader App    # optional
     sqlloader:
@@ -72,9 +72,10 @@ and the feed path rule `.../connectors/sqlloader/data/{env}/<source name>.csv`.
 ## ISC API calls made
 Same as the Delimited File connector: [`../delimited/README.md`](../delimited/README.md#isc-api-calls-made).
 
-## Not yet confirmed
-- The dry run and real run on the tenant.
-- Whether the real feed has other columns than the template's five.
+## Verified and not yet confirmed
+- Verified on `iampru-dev` with the `default` template: dry run, real run, source, schema, correlation, upload, requestable entitlements, application and access profile (`test-sqlloader.yaml`, app `Sample-SqlLoader-App-CICD`).
+- Not yet run: the `client` template on the tenant; the account count in the UI (nobody on the project can see it).
+- Whether the real feed has other columns than the `default` template's five (the `client` template uses the client's eight).
 - Whether the source needs query-style settings in `connectorAttributes`; if so, read a working source with
   Actions > **ISC discover (read-only)** (`what = source`, `template = sqlloader`) and copy the printed block into
   `sqlloader-template.yaml`. Masked values must never be committed.
@@ -93,4 +94,4 @@ Discovery: [`discover.py`](../../scripts/discover.py). Status: [`docs/status.md`
 `template: client` in an app YAML selects `sqlLoaderTemplates.client` in `sqlloader-template.yaml`: the column layout
 (`Account_ID`, `Account_Name`, `Usr_Group`, `Correlation_Key`, `Usr_Entlmt`, `Usr_Permis`, `Last_Login`, `Last_Pwd_Chg`)
 and row merging (`mergeRows` on `Usr_Group`) used by the client's existing SQL Loader sources. Its feed CSV needs exactly
-those column headers. The `default` template is unchanged.
+those column headers. The `default` template is unchanged. Correlation is `uid` to `Correlation_Key`, read back with *ISC discover*.

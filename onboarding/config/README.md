@@ -11,7 +11,7 @@ Connector-specific settings do not live here; they are in each connector's own
 | `requestCommentRequired` | `true` | Whether access requests on created access profiles require a comment. |
 | `updateExistingAccessProfiles` | `false` | `true` re-applies entitlements and approvals on access profiles that already exist. |
 | `aggregationTimeoutMinutes` | `30` | How long to wait for an aggregation (or for uploaded accounts to appear) before the app fails. |
-| `clusterId` | `""` | Global virtual appliance cluster ID, used by connectors that need one when their template does not set its own. Not needed for Delimited File or SQL Loader. |
+| `clusterId` | `""` | Global virtual appliance cluster ID, used by connectors that need one when their template does not set its own. Not needed for Delimited File or SQL Loader. A connector template's own `clusterId` (for example `jdbcTemplates.client`) is used instead when it is set. |
 
 Optional key read by the code: `postAggregationPauseSeconds` (default 20), the pause after a utility upload so
 entitlements can settle.

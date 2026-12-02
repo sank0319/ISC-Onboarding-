@@ -14,15 +14,15 @@ one file in [`onboarding/scripts/connectors/`](../scripts/connectors/README.md).
 ```
 
 ## The connectors
-Status as of 2026-11-19. "Verified" means seen working on the tenant; "built" means written and passing the offline
+Status as of 2026-12-02. "Verified" means seen working on the tenant; "built" means written and passing the offline
 tests and the offline rehearsal only. Details: [`docs/status.md`](../../docs/status.md).
 
 | Folder | `connectorType` | ISC connector | Feed | Cluster | Status | Docs |
 |---|---|---|---|---|---|---|
-| `delimited/` | `delimited` | Delimited File | CSV, uploaded | no | **verified** (utility upload) | [README](delimited/README.md) |
-| `sqlloader/` | `sqlloader` | Delimited File (project convention) | CSV, uploaded | no | built | [README](sqlloader/README.md) |
+| `delimited/` | `delimited` | Delimited File | CSV, uploaded | no | **verified** on `iampru-dev` (utility upload; also serves "File Based") | [README](delimited/README.md) |
+| `sqlloader/` | `sqlloader` | Delimited File (project convention) | CSV, uploaded | no | **verified** on `iampru-dev` (`default`); `client` template built | [README](sqlloader/README.md) |
 | `ad/` | `ad` | existing AD source (none created) | group export `<app>-group.csv` | n/a | built | [README](ad/README.md) |
-| `jdbc/` | `jdbc` | JDBC | none (appliance reads the DB) | yes | built; needs script name and cluster | [README](jdbc/README.md) |
+| `jdbc/` | `jdbc` | JDBC | none (appliance reads the DB) | yes | source creation **verified** with dummy details; needs the client's database | [README](jdbc/README.md) |
 | `api/` | `api` | web services | none | normally no | built; needs script name | [README](api/README.md) |
 | `windows/` | `windows` | Windows | none | yes | built; needs script name and cluster | [README](windows/README.md) |
 | `linux/` | `linux` | Linux (SSH) | none | yes | built; needs script name and cluster | [README](linux/README.md) |
@@ -36,6 +36,7 @@ These are enforced by `batch.layout_errors`, `tests/test_repo_layout.py` and `te
 - Samples end in `.yaml.example`, so they stay inactive until copied and renamed.
 - Connectors without a feed keep an empty `data/` with a README, so the shape never differs.
 - No secret in any YAML: use `secretEnv` to name an environment variable.
+- The pipeline only touches sources it created (marker "Onboarded via pipeline" in the description); see the main [README](../../README.md#safety-controls).
 - `data/production/*.csv` is git-ignored.
 
 ## Add a connector folder
