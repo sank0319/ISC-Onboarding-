@@ -111,7 +111,8 @@ JDBC_EXAMPLE = ROOT / "onboarding" / "connectors" / "jdbc" / "apps" / "wave-1" /
 
 
 def test_jdbc_example_is_inactive_and_valid_once_the_tenant_values_are_set(defaults):
-    assert not list(JDBC_EXAMPLE.parent.glob("*.yaml"))  # inactive until renamed
+    # the sample stays inactive until renamed; only the client-sandbox test app (test-*.yaml) is active
+    assert not [f for f in JDBC_EXAMPLE.parent.glob("*.yaml") if not f.name.startswith("test-")]
     path = JDBC_EXAMPLE.with_suffix("")
     apps = batch.file_apps(str(JDBC_EXAMPLE))
     assert batch.layout_errors([(rel(path), a) for a in apps]) == []
