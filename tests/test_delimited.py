@@ -62,7 +62,8 @@ def test_entitlement_file_creates_group_schema_and_uploads(fb, defaults):
     grp = next(s for s in isc.schemas.values() if s["name"] == "group")
     assert (grp["identityAttribute"], grp["displayAttribute"]) == ("Group_Code", "Group_Display_Value")
     acct = next(s for s in isc.schemas.values() if s["name"] == "account")
-    assert next(a for a in acct["attributes"] if a["name"] == "Usr_Group")["schemaObjectType"] == "group"
+    link = next(a for a in acct["attributes"] if a["name"] == "Usr_Group")
+    assert link["isGroup"] is True and link["schema"] == {"type": "CONNECTOR_SCHEMA", "id": grp["id"], "name": "group"}
     assert isc.called("POST", "/v2025/sources/.*/load-entitlements")
 
 
@@ -72,3 +73,17 @@ def test_dry_run_with_entitlement_file_writes_nothing(fb, defaults):
     isc = rehearsal_isc([fb], defaults, True)
     Onboarder(isc, defaults).run(_copy.deepcopy(fb))
     assert isc.writes == []
+
+
+def test_access_profile_uses_the_account_level_entitlement_when_the_group_file_adds_a_second(fb, defaults):
+    from simulator import rehearsal_isc
+    from onboarder import Onboarder
+    isc = rehearsal_isc([fb], defaults, False)
+    src = isc.seed_source("Fb-App")  # the pipeline created it elsewhere: reuse it
+    acct_id = isc.add_entitlement(src["id"], "APPROVER", "Usr_Group")
+    group_id = isc.add_entitlement(src["id"], "APPROVER", "Usr_Group")
+    isc.ents[group_id]["attribute"] = None  # the entitlement file's own entry
+    fb["reapplyConfig"] = True  # the source exists, so ask for the schema/group steps to run again
+    Onboarder(isc, defaults).run(_copy.deepcopy(fb))
+    ap = next(iter(isc.aps.values()))
+    assert [x["id"] for x in ap["entitlements"]] == [acct_id]
