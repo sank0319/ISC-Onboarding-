@@ -85,7 +85,19 @@ def secret_env(connector_attrs, kind):
             for k, v in (connector_attrs or {}).items() if SECRET_KEY.search(str(k)) and v not in (None, "")}
 
 
-def template(src, schema, kind="sqlloader"):
+def read_correlation(isc, source_id):
+    """[{identityAttr, accountAttr}] from the source's correlation config, or None if it has none or cannot be read."""
+    try:
+        cfg = isc.request("GET", f"/beta/sources/{source_id}/correlation-config")
+    except ISCError:
+        return None
+    rules = [{"identityAttr": a.get("property"), "accountAttr": a.get("value")}
+             for a in (cfg.get("attributeAssignments") or []) if a.get("property") and a.get("value")] \
+        if isinstance(cfg, dict) else []
+    return rules or None
+
+
+def template(src, schema, kind="sqlloader", correlation=None):
     """A templates block for a connector template.yaml, built from a working source."""
     attrs = schema.get("attributes") or []
     body = {
@@ -99,7 +111,7 @@ def template(src, schema, kind="sqlloader"):
             "attributes": [a.get("name") for a in attrs],
             "entitlementColumns": [a.get("name") for a in attrs if a.get("isEntitlement")],
         },
-        "correlation": [{"identityAttr": "uid", "accountAttr": "REPLACE_WITH_ACCOUNT_ATTRIBUTE"}],
+        "correlation": correlation or [{"identityAttr": "uid", "accountAttr": "REPLACE_WITH_ACCOUNT_ATTRIBUTE"}],
     }
     body.pop("_", None)
     if kind in CLUSTER_IN_TEMPLATE:
@@ -120,12 +132,15 @@ def show_source(isc, name, kind="sqlloader"):
     schema = next((s for s in schemas if str(s.get("nativeObjectType") or s.get("name")).lower() in ("account", "user")),
                   schemas[0] if len(schemas) == 1 else {})
     cluster = src.get("cluster") or {}
+    correlation = read_correlation(isc, src["id"])
     print(f"Source: {src.get('name')} ({src.get('id')})")
     print(f"connector: {src.get('connector')}   cluster: {cluster.get('id')} ({cluster.get('name')})")
     print(f"account schema: {schema.get('name')}  identity={schema.get('identityAttribute')}  "
           f"display={schema.get('displayAttribute')}  attributes={[a.get('name') for a in schema.get('attributes') or []]}")
+    print("correlation: " + (", ".join(f"{r['identityAttr']} -> {r['accountAttr']}" for r in correlation)
+                             if correlation else "none found on the source (or not readable)"))
     print("\n--- merge into onboarding/connectors/<type>/template.yaml (masked values must be filled in, secrets never committed) ---")
-    print(yaml.safe_dump(template(src, schema, kind), sort_keys=False, default_flow_style=False).rstrip())
+    print(yaml.safe_dump(template(src, schema, kind, correlation), sort_keys=False, default_flow_style=False).rstrip())
     return 0
 
 
