@@ -91,3 +91,25 @@ def test_jdbc_template_turns_credentials_into_secret_env_and_never_prints_them(c
     assert SECRET not in out
     assert "jdbcTemplates:" in out and "secretEnv:" in out and "password: JDBC_PASSWORD" in out
     assert "clusterId: cl1" in out and "url: jdbc:postgresql://db/hr" in out
+
+
+def test_source_shows_the_correlation_it_has(capsys):
+    class WithCorr(StubISC):
+        def request(self, method, path, **kw):
+            if path.endswith("/correlation-config"):
+                self.calls.append((method, path))
+                return {"attributeAssignments": [{"property": "uid", "value": "USER_ID", "operation": "EQ"}]}
+            return super().request(method, path, **kw)
+    isc = WithCorr(sources=[SRC], schemas=SCHEMA)
+    assert discover.main(["source", "--query", "HR Loader"], isc=isc) == 0
+    out = capsys.readouterr().out
+    assert "correlation: uid -> USER_ID" in out and "accountAttr: USER_ID" in out
+    assert "REPLACE_WITH_ACCOUNT_ATTRIBUTE" not in out
+    assert all(m == "GET" for m, _ in isc.calls)
+
+
+def test_source_without_correlation_says_so_and_keeps_the_placeholder(capsys):
+    isc = StubISC(sources=[SRC], schemas=SCHEMA)  # the stub answers the correlation call with a list: nothing usable
+    assert discover.main(["source", "--query", "HR Loader"], isc=isc) == 0
+    out = capsys.readouterr().out
+    assert "correlation: none found" in out and "REPLACE_WITH_ACCOUNT_ATTRIBUTE" in out
