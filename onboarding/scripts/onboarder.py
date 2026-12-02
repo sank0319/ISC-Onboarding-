@@ -176,7 +176,7 @@ class Onboarder:
         desc = text_or(app.get("description"), f"{PIPELINE_MARKER}: {app['appName']}")
         return desc if PIPELINE_MARKER in desc else f"{desc} ({PIPELINE_MARKER})"
 
-    def apply_schema(self, source_id, sch, columns, ent_object_type=None):
+    def apply_schema(self, source_id, sch, columns, ent_schema=None):
         schemas = self.isc.request("GET", f"/v3/sources/{source_id}/schemas") or []
         log.info("  schemas on source: %s", [(s.get("name"), s.get("nativeObjectType")) for s in schemas])
         acct = next((s for s in schemas if (s.get("nativeObjectType") or s.get("name", "")).lower() in ("account", "user")), None)
@@ -193,8 +193,15 @@ class Onboarder:
         acct["attributes"] = [{
             "name": c, "type": "STRING", "description": "",
             "isMulti": c in multi, "isEntitlement": c in ent_cols, "isGroup": False,
-            **({"schemaObjectType": ent_object_type} if ent_object_type and c in ent_cols else {}),
+            # entitlement column backed by a separate group schema: link it (this is what merges the entitlement
+            # file's names onto the account entitlements instead of creating duplicates)
+            **({"schema": {"type": "CONNECTOR_SCHEMA", "id": ent_schema["id"], "name": ent_schema["name"]}}
+               if ent_schema and c in ent_cols else {}),
         } for c in columns]
+        if ent_schema:
+            for a in acct["attributes"]:
+                if a["isEntitlement"]:
+                    a["isGroup"] = True
         acct["identityAttribute"] = sch["identityAttribute"]
         acct["displayAttribute"] = sch["displayAttribute"]
         self.isc.request("PUT", f"/v3/sources/{source_id}/schemas/{acct['id']}", json_body=acct, write=True)
@@ -219,6 +226,13 @@ class Onboarder:
             self.isc.request("POST", f"/v3/sources/{source_id}/schemas", json_body=body, write=True)
         self.note("group_schema_applied", "  entitlement (group) schema applied (%d columns, identity %s, display %s)",
                   len(group_cols), identity, display, step="schema", source_id=source_id)
+        if grp:
+            return {"id": grp["id"], "name": grp.get("name") or "group"}
+        created = self.isc.request("GET", f"/v3/sources/{source_id}/schemas") or []
+        made = next((s for s in created if (s.get("nativeObjectType") or s.get("name", "")).lower() == "group"), None)
+        if not made:
+            raise ISCError("group schema was not found after creating it")
+        return {"id": made["id"], "name": made.get("name") or "group"}
 
     def load_entitlement_file(self, source_id, file_path):
         """Upload the entitlement file (group names/descriptions) for a delimited source."""
@@ -389,7 +403,8 @@ class Onboarder:
             result["application"] = app["application"]
 
         # 2. Access profiles afterwards - a failure here keeps the application
-        by_value = {e["value"].lower(): e["id"] for e in ents}
+        # an entitlement file can leave a second, attribute-less entry per value: access profiles need the account-level one
+        by_value = {e["value"].lower(): e["id"] for e in sorted(ents, key=lambda e: bool(e.get("attribute")))}
         ap_ids, problems = [], []
         try:
             for ap in app.get("accessProfiles") or []:
