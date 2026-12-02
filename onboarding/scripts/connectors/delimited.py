@@ -108,9 +108,8 @@ class Delimited(Connector):
             result["note"] = f"dry-run: schema from {len(columns)} columns + correlation + upload planned"
             return
         if created or app.get("reapplyConfig"):
-            ob.apply_schema(source["id"], dl["schema"], columns, ent_object_type="group" if ef else None)
-            if ef:
-                ob.apply_group_schema(source["id"], ef_header, ef["identityAttribute"], ef["displayAttribute"])
+            grp = ob.apply_group_schema(source["id"], ef_header, ef["identityAttribute"], ef["displayAttribute"]) if ef else None
+            ob.apply_schema(source["id"], dl["schema"], columns, ent_schema=grp)
             ob.apply_correlation(source["id"], dl["correlation"])
         ob.aggregate(source["id"], dl["accountFile"])
         if ef:
