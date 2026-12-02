@@ -1,5 +1,5 @@
-# File Based test app for the client sandbox (iampru-dev). Column names follow the client's existing Delimited File sources;
-# the correlation (uid -> Correlation_Key) is still to be confirmed with the client team.
+# File Based test app for the client sandbox (iampru-dev). Columns and settings copied from the client's source "PCA - OneStream".
+# The correlation (uid -> Correlation_Key) is still to be confirmed with the client team: discover did not show one.
 apps:
   - appName: Sample-FileBased-App-CICD
     connectorType: delimited
@@ -7,6 +7,10 @@ apps:
     application: Sample FileBased App CICD
     delimited:
       accountFile: onboarding/connectors/delimited/data/{env}/Sample-FileBased-App-CICD.csv
+      connectorAttributes:
+        mergeRows: true
+        mergeColumns: [Usr_Group]
+        indexColumns: [Account_ID]
       schema:
         identityAttribute: Account_ID
         displayAttribute: Account_Name
