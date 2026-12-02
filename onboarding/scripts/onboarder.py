@@ -176,7 +176,7 @@ class Onboarder:
         desc = text_or(app.get("description"), f"{PIPELINE_MARKER}: {app['appName']}")
         return desc if PIPELINE_MARKER in desc else f"{desc} ({PIPELINE_MARKER})"
 
-    def apply_schema(self, source_id, sch, columns):
+    def apply_schema(self, source_id, sch, columns, ent_object_type=None):
         schemas = self.isc.request("GET", f"/v3/sources/{source_id}/schemas") or []
         log.info("  schemas on source: %s", [(s.get("name"), s.get("nativeObjectType")) for s in schemas])
         acct = next((s for s in schemas if (s.get("nativeObjectType") or s.get("name", "")).lower() in ("account", "user")), None)
@@ -193,12 +193,52 @@ class Onboarder:
         acct["attributes"] = [{
             "name": c, "type": "STRING", "description": "",
             "isMulti": c in multi, "isEntitlement": c in ent_cols, "isGroup": False,
+            **({"schemaObjectType": ent_object_type} if ent_object_type and c in ent_cols else {}),
         } for c in columns]
         acct["identityAttribute"] = sch["identityAttribute"]
         acct["displayAttribute"] = sch["displayAttribute"]
         self.isc.request("PUT", f"/v3/sources/{source_id}/schemas/{acct['id']}", json_body=acct, write=True)
         self.note("schema_applied", "  schema applied (%d attributes, entitlements: %s)",
                   len(columns), sorted(ent_cols), step="schema", source_id=source_id)
+
+    def apply_group_schema(self, source_id, group_cols, identity, display):
+        """Entitlement ("group") schema for a delimited source that gets a separate entitlement file."""
+        missing = {identity, display} - set(group_cols)
+        if missing:
+            raise ISCError(f"Entitlement schema columns not in the entitlement file header: {sorted(missing)}")
+        schemas = self.isc.request("GET", f"/v3/sources/{source_id}/schemas") or []
+        grp = next((s for s in schemas if (s.get("nativeObjectType") or s.get("name", "")).lower() == "group"), None)
+        body = dict(grp or {"name": "group", "nativeObjectType": "group", "features": [], "configuration": {},
+                            "includePermissions": False})
+        body.update({"identityAttribute": identity, "displayAttribute": display,
+                     "attributes": [{"name": c, "type": "STRING", "description": "", "isMulti": False,
+                                     "isEntitlement": False, "isGroup": False} for c in group_cols]})
+        if grp:
+            self.isc.request("PUT", f"/v3/sources/{source_id}/schemas/{grp['id']}", json_body=body, write=True)
+        else:
+            self.isc.request("POST", f"/v3/sources/{source_id}/schemas", json_body=body, write=True)
+        self.note("group_schema_applied", "  entitlement (group) schema applied (%d columns, identity %s, display %s)",
+                  len(group_cols), identity, display, step="schema", source_id=source_id)
+
+    def load_entitlement_file(self, source_id, file_path):
+        """Upload the entitlement file (group names/descriptions) for a delimited source."""
+        jar = os.environ.get("ISC_UPLOAD_JAR", "").strip()
+        if self.isc.dry_run:
+            self.note("entitlement_upload_dry_run", "  [DRY-RUN] would upload entitlement file %s", file_path, step="entitlements")
+            return
+        if jar:
+            out = upload_with_utility(jar, self.isc.base, self.isc.client_id, self.isc.client_secret, source_id,
+                                      file_path, object_type="group")
+            self.note("entitlement_upload_done", "  entitlement file uploaded with the File Upload Utility: %s", out[-300:],
+                      step="entitlements")
+            time.sleep(int(self.d.get("postAggregationPauseSeconds", 20)))
+            return
+        with open(file_path, "rb") as fh:
+            res = self.isc.request("POST", f"/v2025/sources/{source_id}/load-entitlements",
+                                   files={"file": (os.path.basename(file_path), fh, "text/csv")}, write=True)
+        if res:
+            self.wait_task((res.get("task") or {}).get("id"))
+        self.note("entitlement_upload_done", "  entitlement file uploaded", step="entitlements")
 
     def apply_correlation(self, source_id, rules):
         # VERIFY in sandbox: payload shape of the correlation-config API for your tenant version.
