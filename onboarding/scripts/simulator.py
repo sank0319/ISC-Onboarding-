@@ -58,6 +58,8 @@ class FakeISC:
             ("GET", "/v3/sources", self.list_sources), ("POST", "/v3/sources", self.create_source),
             ("GET", "/v3/sources/([^/]+)/schemas", self.get_schemas),
             ("PUT", "/v3/sources/([^/]+)/schemas/([^/]+)", self.put_schema),
+            ("POST", "/v3/sources/([^/]+)/schemas", self.post_schema),
+            ("POST", "/v2025/sources/([^/]+)/load-entitlements", self.load_entitlements),
             ("GET", "/beta/sources/([^/]+)/correlation-config", self.get_corr),
             ("PUT", "/beta/sources/([^/]+)/correlation-config", self.put_corr),
             ("POST", "/v2024/sources/([^/]+)/load-accounts", self.load_accounts),
@@ -207,6 +209,31 @@ class FakeISC:
             if r.body.get(k) not in names:
                 self.bad(r, 400, f"{k} '{r.body.get(k)}' is not a schema attribute")
         self.schemas[r.m[2]] = {**r.body, "sourceId": r.m[1]}
+
+    def post_schema(self, r):
+        self.need(r, "name", "identityAttribute", "displayAttribute", "attributes")
+        names = [a.get("name") for a in r.body["attributes"]]
+        for k in ("identityAttribute", "displayAttribute"):
+            if r.body[k] not in names:
+                self.bad(r, 400, f"{k} '{r.body[k]}' is not a schema attribute")
+        sid = r.m[1]
+        if any(s["sourceId"] == sid and s["name"] == r.body["name"] for s in self.schemas.values()):
+            self.bad(r, 400, f"schema '{r.body['name']}' already exists")
+        new = self.new_id("sch")
+        self.schemas[new] = {**r.body, "id": new, "sourceId": sid}
+        return dict(self.schemas[new])
+
+    def load_entitlements(self, r):
+        sid = r.m[1]
+        if not any(s["sourceId"] == sid and s["name"] == "group" for s in self.schemas.values()):
+            self.bad(r, 400, "source has no group schema")
+        text = r.files["file"][1].read().decode("utf-8-sig") if r.files else ""
+        if not list(csv.DictReader(io.StringIO(text))):
+            self.bad(r, 400, "entitlement file has no rows")
+        self.entitlement_files = getattr(self, "entitlement_files", []) + [sid]
+        tid = self.new_id("task")
+        self.tasks[tid] = self.agg_polls
+        return {"task": {"id": tid}}
 
     def get_corr(self, r):
         return dict(self.corr.get(r.m[1], {}))
