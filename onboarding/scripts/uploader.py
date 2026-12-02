@@ -17,7 +17,7 @@ _run = subprocess.run  # looked up at call time so tests can replace it
 SOURCE_ID = re.compile(r"^[0-9a-f]{32}$")
 
 
-def upload_with_utility(jar, base_url, client_id, client_secret, source_id, file_path, timeout=1800, run=None):
+def upload_with_utility(jar, base_url, client_id, client_secret, source_id, file_path, timeout=1800, run=None, object_type=None):
     """Run the utility for one feed; returns its (redacted) output. Raises ISCError on any failure."""
     run = run or _run
     if not os.path.isfile(jar):
@@ -31,6 +31,8 @@ def upload_with_utility(jar, base_url, client_id, client_secret, source_id, file
         staged = os.path.join(tmp, f"{source_id}-{os.path.basename(file_path)}")
         shutil.copyfile(file_path, staged)
         cmd = ["java", "-jar", jar, "-u", base_url, "--clientId", "env", "--clientSecret", "env", "-f", staged]
+        if object_type:  # e.g. "group": the file is an entitlement file, not an account feed
+            cmd += ["--objectType", object_type]
         try:
             done = run(cmd, env=env, capture_output=True, text=True, timeout=timeout)
         except (OSError, subprocess.TimeoutExpired) as e:
