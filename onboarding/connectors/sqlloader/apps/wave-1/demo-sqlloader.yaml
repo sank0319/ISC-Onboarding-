@@ -1,0 +1,12 @@
+# SQL Loader demo app for the client sandbox (iampru-dev). Fresh source for the demo.
+apps:
+  - appName: Demo-SqlLoader-App-CICD
+    connectorType: sqlloader
+    owner: seah.sanson
+    template: default
+    application: Demo SqlLoader App CICD
+    sqlloader:
+      accountFile: onboarding/connectors/sqlloader/data/{env}/Demo-SqlLoader-App-CICD.csv
+    accessProfiles:
+      - name: Demo SqlLoader App CICD - Approver
+        entitlementValues: [APPROVER]
