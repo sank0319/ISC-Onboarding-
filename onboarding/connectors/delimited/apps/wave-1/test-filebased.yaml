@@ -4,7 +4,7 @@
 apps:
   - appName: Sample-FileBased-App-CICD
     connectorType: delimited
-    owner: chandra.goli
+    owner: seah.sanson
     application: Sample FileBased App CICD
     delimited:
       accountFile: onboarding/connectors/delimited/data/{env}/Sample-FileBased-App-CICD.csv
