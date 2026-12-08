@@ -1,0 +1,24 @@
+# File Based demo app for the client sandbox (iampru-dev). Same layout as the client source "PCA - OneStream".
+# Fresh source, so the demo shows exactly two entitlements (no group file).
+apps:
+  - appName: Demo-FileBased-App-CICD
+    connectorType: delimited
+    owner: seah.sanson
+    application: Demo FileBased App CICD
+    delimited:
+      accountFile: onboarding/connectors/delimited/data/{env}/Demo-FileBased-App-CICD.csv
+      connectorAttributes:
+        mergeRows: true
+        mergeColumns: [Usr_Group]
+        indexColumns: [Account_ID]
+      schema:
+        identityAttribute: Account_ID
+        displayAttribute: Account_Name
+        entitlementColumns: [Usr_Group]
+        multiValued: [Usr_Group]
+      correlation:
+        - identityAttr: uid
+          accountAttr: Correlation_Key
+    accessProfiles:
+      - name: Demo FileBased App CICD - Approver
+        entitlementValues: [APPROVER]
