@@ -4,7 +4,7 @@
 apps:
   - appName: Sample-SqlLoader-App-CICD
     connectorType: sqlloader
-    owner: chandra.goli
+    owner: seah.sanson
     # identity alias (or e-mail) of the application owner
     template: default                  # sqlLoaderTemplates.<template> in onboarding/connectors/sqlloader/sqlloader-template.yaml
     application: Sample SqlLoader App
