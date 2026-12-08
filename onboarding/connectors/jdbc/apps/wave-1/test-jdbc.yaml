@@ -4,7 +4,7 @@
 apps:
   - appName: Sample-JDBC-App-CICD
     connectorType: jdbc
-    owner: chandra.goli
+    owner: seah.sanson
     template: client                    # jdbcTemplates.client in onboarding/connectors/jdbc/jdbc-template.yaml
     application: Sample JDBC App CICD
     createOnly: true
