@@ -1,7 +1,7 @@
 apps:
   - appName: Test-Delimited-App
     connectorType: delimited
-    owner: Sanson.Seah
+    owner: seah.sanson
     application: Test Delimited App
     delimited:
       accountFile: onboarding/connectors/delimited/data/{env}/Test-Delimited-App.csv
