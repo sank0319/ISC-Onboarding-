@@ -1,0 +1,14 @@
+# SQL Loader demo app for the client sandbox (iampru-dev). Uses the client's column layout (template: client),
+# the same layout as the client's own SQL Loader sources, with correlation uid -> Correlation_Key.
+# Fresh source name, so the demo creates a new source with exactly two entitlements.
+apps:
+  - appName: Demo2-SqlLoader-App-CICD
+    connectorType: sqlloader
+    template: client
+    owner: seah.sanson
+    application: Demo2 SqlLoader App CICD
+    sqlloader:
+      accountFile: onboarding/connectors/sqlloader/data/{env}/Demo2-SqlLoader-App-CICD.csv
+    accessProfiles:
+      - name: Demo2 SqlLoader App CICD - Approver
+        entitlementValues: [APPROVER]
