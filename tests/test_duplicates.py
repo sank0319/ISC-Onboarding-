@@ -132,3 +132,39 @@ def test_repeated_account_id_is_fine_when_rows_are_merged(defaults, delim_app, t
     app = delim_app(delimited={"accountFile": str(f), "connectorAttributes": {"mergeRows": True,
                                                                               "mergeColumns": ["Role"]}})
     assert not batch.batch_errors([app], defaults)
+
+
+def test_application_attach_retries_while_new_profile_is_not_visible(monkeypatch):
+    """404 'Access Profile ... was not found' right after creation is retried, not fatal."""
+    import onboarder
+    from isc_client import ISCError
+
+    calls = []
+
+    class FakeISC:
+        def patch(self, path, ops):
+            calls.append(path)
+            if len(calls) < 3:
+                raise ISCError("PATCH /beta/source-apps/x -> 404: Access Profile with ID or name abc was not found.")
+            return {}
+
+    ob = onboarder.Onboarder.__new__(onboarder.Onboarder)
+    ob.isc, ob.d, ob.rl = FakeISC(), {"attachRetrySeconds": 0}, None
+    monkeypatch.setattr(ob, "note", lambda *a, **k: None)
+    ob.patch_app_with_retry("x", [])
+    assert len(calls) == 3
+
+
+def test_application_attach_does_not_retry_other_errors():
+    import onboarder
+    from isc_client import ISCError
+    import pytest
+
+    class FakeISC:
+        def patch(self, path, ops):
+            raise ISCError("PATCH /beta/source-apps/x -> 403: forbidden")
+
+    ob = onboarder.Onboarder.__new__(onboarder.Onboarder)
+    ob.isc, ob.d = FakeISC(), {"attachRetrySeconds": 0}
+    with pytest.raises(ISCError):
+        ob.patch_app_with_retry("x", [])

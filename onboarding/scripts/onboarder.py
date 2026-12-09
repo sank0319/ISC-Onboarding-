@@ -402,6 +402,21 @@ class Onboarder:
         self.rec("access_profile_created", f"access profile '{name}' created", step="access_profile", id=ap_id)
         return ap_id, "created"
 
+    def patch_app_with_retry(self, app_id, ops):
+        """A just-created access profile can take a few seconds to be visible to the applications service.
+        A 404 naming the access profile is retried; anything else is raised straight away."""
+        tries = int(self.d.get("attachRetries", 8))
+        wait = int(self.d.get("attachRetrySeconds", 10))
+        for n in range(1, tries + 1):
+            try:
+                return self.isc.patch(f"/beta/source-apps/{app_id}", ops)
+            except ISCError as e:
+                if "404" not in str(e) or "Access Profile" not in str(e) or n == tries:
+                    raise
+                self.note("attach_retry", "  access profile not visible to the application yet; retry %d/%d in %ds",
+                          n, tries - 1, wait, step="application")
+                time.sleep(wait)
+
     def ensure_source_app(self, app_name, desc, owner, source, ap_ids):
         desc = text_or(desc, f"{app_name} - created by the ISC onboarding pipeline")
         real_ids = [i for i in ap_ids if not i.startswith("DRYRUN")]
@@ -430,7 +445,7 @@ class Onboarder:
                {"op": "replace", "path": "/enabled", "value": True}]
         if merged:
             ops.insert(0, {"op": "replace", "path": "/accessProfiles", "value": merged})
-        self.isc.patch(f"/beta/source-apps/{app_id}", ops)
+        self.patch_app_with_retry(app_id, ops)
         self.note("access_profile_attached", "  application '%s': %d access profiles attached",
                   app_name, len(merged), step="application", count=len(merged))
 
