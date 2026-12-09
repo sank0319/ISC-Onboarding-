@@ -17,6 +17,7 @@ import sys
 import yaml
 
 from isc_client import ISCClient, ISCError
+from onboarder import list_source_entitlements
 from run_log import redact, register_secret
 from secrets_store import SecretsError, load_credentials
 
@@ -159,7 +160,7 @@ def show_entitlements(isc, name):
             if a.get("isEntitlement") or a.get("isGroup") or a.get("schemaObjectType"):
                 print(f"  attribute {a.get('name')}: isEntitlement={a.get('isEntitlement')} isGroup={a.get('isGroup')} "
                       f"schemaObjectType={a.get('schemaObjectType')} isMulti={a.get('isMulti')}")
-    ents = isc.get_all("/beta/entitlements", params={"filters": f'source.id eq "{sid}"'})
+    ents = list_source_entitlements(isc, sid)
     print(f"{len(ents)} entitlement(s):")
     for e in ents:
         print(f"  id={e.get('id')} value={e.get('value')!r} name={e.get('name')!r} attribute={e.get('attribute')!r} "
