@@ -29,6 +29,17 @@ NON_AD_APPROVALS = [
 ]
 
 
+
+def list_source_entitlements(isc, source_id):
+    """Entitlements of one source. /beta/entitlements is tried first; if the tenant answers 404, /v2025/entitlements."""
+    params = {"filters": f'source.id eq "{source_id}"'}
+    try:
+        return isc.get_all("/beta/entitlements", params=params)
+    except ISCError as e:
+        if "-> 404" not in str(e):
+            raise
+        return isc.get_all("/v2025/entitlements", params=params)
+
 class Onboarder:
     def __init__(self, isc, defaults, runlog=None):
         self.isc = isc
@@ -114,8 +125,7 @@ class Onboarder:
 
     def source_entitlements(self, source_id, refresh=False):
         if refresh or source_id not in self._ents:
-            self._ents[source_id] = self.isc.get_all(
-                "/beta/entitlements", params={"filters": f'source.id eq "{source_id}"'})
+            self._ents[source_id] = list_source_entitlements(self.isc, source_id)
         return self._ents[source_id]
 
     def wait_task(self, task_id):
