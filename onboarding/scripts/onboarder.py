@@ -40,13 +40,10 @@ def list_source_entitlements(isc, source_id):
             raise
         return isc.get_all("/v2025/entitlements", params=params)
 
-<<<<<<< Updated upstream
-=======
 class AmbiguousName(ISCError):
     """Several objects share one name: the run stops rather than guess which one is meant."""
 
 
->>>>>>> Stashed changes
 class Onboarder:
     def __init__(self, isc, defaults, runlog=None):
         self.isc = isc
