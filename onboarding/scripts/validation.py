@@ -37,7 +37,33 @@ def read_csv_checked(path, delimiter, what):
         return [], [], [f"{what} unreadable: {e}"]
     if not cols:
         return [], [], [f"{what} has no header row: {path}"]
-    return cols, rows, []
+    return cols, rows, ragged_rows(cols, rows, what)
+
+
+def ragged_rows(cols, rows, what):
+    """Rows with fewer or more values than the header (a missing or extra comma): ISC would reject the file or
+    load a wrong account, so stop before uploading."""
+    errs = []
+    for n, row in enumerate(rows, start=2):  # line 1 is the header
+        if any(v is None for k, v in row.items() if k is not None):
+            errs.append(f"{what} line {n} has fewer values than the header ({len(cols)} columns): missing a comma or value")
+        elif None in row:
+            errs.append(f"{what} line {n} has more values than the header ({len(cols)} columns)")
+    return errs[:5]
+
+
+def duplicate_account_problems(rows, id_column, merging, what):
+    """The same account id on two rows is one account only when row merging is on; otherwise it is a mistake."""
+    if merging or not id_column:
+        return []
+    seen, dups = set(), []
+    for row in rows:
+        key = norm(row.get(id_column) or "")
+        if key and key in seen and row.get(id_column) not in dups:
+            dups.append(row.get(id_column))
+        seen.add(key)
+    return [f"{what}: account id '{d}' ({id_column}) appears on more than one row but row merging "
+            f"(mergeRows) is off - ISC would keep one of them" for d in dups[:5]]
 
 
 def access_profile_problems(aps):

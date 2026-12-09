@@ -76,7 +76,9 @@ def test_partial_app_gives_non_zero_exit(cli):
 
 
 def test_files_are_processed_in_sorted_order(cli):
-    code, _, report = cli(app_b=good(cli, appName="B-App", application="B"), app_a=good(cli, appName="A-App", application="A"))
+    ap = lambda n: [{"name": f"AP {n}", "entitlementValues": ["Approver"]}]
+    code, _, report = cli(app_b=good(cli, appName="B-App", application="B", accessProfiles=ap("B")),
+                          app_a=good(cli, appName="A-App", application="A", accessProfiles=ap("A")))
     assert [r["app"] for r in json.loads(report.read_text())] == ["A-App", "B-App"]
 
 

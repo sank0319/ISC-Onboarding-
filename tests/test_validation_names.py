@@ -67,7 +67,9 @@ def test_duplicate_app_names_in_batch(delim_app, defaults, a, b):
 
 
 def test_distinct_similar_names_are_not_duplicates(delim_app, defaults):
-    apps = [delim_app(appName=n, application=f"App {n}") for n in ("App-1", "App-10", "App1")]
+    apps = [delim_app(appName=n, application=f"App {n}",
+                      accessProfiles=[{"name": f"AP {n}", "entitlementValues": ["Approver"]}])
+            for n in ("App-1", "App-10", "App1")]
     assert onboard.batch_errors(apps, defaults) == []
 
 

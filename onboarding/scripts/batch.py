@@ -149,7 +149,10 @@ def batch_errors(apps, defaults):
     sources = [a.get("sourceName", a.get("appName")) for a in maps if creates_source(a)]
     errors = (duplicates("appName", [a.get("appName") for a in maps])
               + duplicates("application", [a.get("application") for a in maps])
-              + duplicates("source name", sources))
+              + duplicates("source name", sources)
+              + duplicates("access profile (across apps)",
+                           [ap.get("name") for a in maps for ap in (a.get("accessProfiles") or [])
+                            if isinstance(ap, dict)]))
     for a in apps:
         errors += validate_app(a, defaults)
     return errors

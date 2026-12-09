@@ -48,6 +48,8 @@ def test_results_follow_input_order_and_failures_do_not_skip_later_apps(isc, def
 
 
 def test_failed_app_does_not_poison_the_owner_cache(isc, defaults, delim_app):
-    first = delim_app(appName="X", application="X1", owner="ghost")
-    second = delim_app(appName="Y", application="Y1", owner="ghost")
+    first = delim_app(appName="X", application="X1", owner="ghost",
+                      accessProfiles=[{"name": "AP X", "entitlementValues": ["Viewer"]}])
+    second = delim_app(appName="Y", application="Y1", owner="ghost",
+                       accessProfiles=[{"name": "AP Y", "entitlementValues": ["Viewer"]}])
     assert [r["status"] for r in run_batch(isc, defaults, [first, second])] == ["failed", "failed"]

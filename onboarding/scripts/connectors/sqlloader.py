@@ -3,7 +3,7 @@ upload the account feed (File Upload Utility when ISC_UPLOAD_JAR is set, else th
 aggregate, then make entitlements requestable (L1 Manager -> L2 Source Owner)."""
 from common import deep_merge
 from connectors import Connector, register
-from validation import read_csv_checked, source_app_problems
+from validation import duplicate_account_problems, read_csv_checked, source_app_problems
 
 
 @register
@@ -34,6 +34,9 @@ class SqlLoader(Connector):
         if not rows:
             errs.append("accountFile has no account rows")
         sch = tpl.get("schema") or {}
+        merging = (tpl.get("connectorAttributes") or {}).get("mergeRows")
+        errs += duplicate_account_problems(rows, sch.get("identityAttribute"), str(merging).lower() == "true",
+                                           "sqlloader.accountFile")
         wanted = [sch.get("identityAttribute"), sch.get("displayAttribute"), *(sch.get("entitlementColumns") or [])]
         wanted += [r.get("accountAttr") for r in (tpl.get("correlation") or []) if isinstance(r, dict)]
         errs += [f"column '{c}' not in accountFile header {header}" for c in dict.fromkeys(wanted)

@@ -49,9 +49,18 @@ def test_access_profile_of_another_source_is_not_reused(isc, run_one, delim_app)
     assert r["status"] == "partial" and isc.apps and list(isc.apps.values())[0]["accessProfiles"] == []
 
 
-def test_same_access_profile_name_in_two_apps_second_is_reported(isc, defaults, delim_app):
+def test_same_access_profile_name_in_two_apps_is_rejected_before_any_call(isc, defaults, delim_app):
+    import batch
     apps = [delim_app(), delim_app(appName="B", application="B App")]
-    first, second = run_batch(isc, defaults, apps)
+    assert any("access profile" in e for e in batch.batch_errors(apps, defaults))
+    assert not isc.calls
+
+
+def test_same_access_profile_name_in_two_batches_second_is_reported_at_runtime(isc, defaults, delim_app):
+    import onboarder
+    ob = onboarder.Onboarder(isc, defaults)  # validation skipped on purpose: the runtime guard must still hold
+    first = ob.run(delim_app())
+    second = ob.run(delim_app(appName="B", application="B App"))
     assert first["status"] == "ok" and second["status"] == "partial" and len(isc.aps) == 1
 
 

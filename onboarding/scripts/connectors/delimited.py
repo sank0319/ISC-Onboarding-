@@ -4,7 +4,7 @@ from pathlib import Path
 
 from common import deep_merge, read_csv
 from connectors import Connector, register
-from validation import read_csv_checked, source_app_problems
+from validation import duplicate_account_problems, read_csv_checked, source_app_problems
 
 
 @register
@@ -53,6 +53,9 @@ class Delimited(Connector):
             errs.append(f"accountFile header has duplicate columns: {sorted({c for c in header if header.count(c) > 1})}")
         if not rows:
             errs.append("accountFile has no account rows")
+        merging = deep_merge(d.get("delimitedConnectorAttributes"), dl.get("connectorAttributes")).get("mergeRows")
+        errs += duplicate_account_problems(rows, sch.get("identityAttribute"), merging is True or str(merging).lower() == "true",
+                                           "delimited.accountFile")
         columns = sch.get("attributes") or header
         wanted = [sch.get("identityAttribute"), sch.get("displayAttribute"), *(ent if isinstance(ent, list) else [])]
         wanted += [r["accountAttr"] for r in (corr if isinstance(corr, list) else [])

@@ -40,6 +40,13 @@ def list_source_entitlements(isc, source_id):
             raise
         return isc.get_all("/v2025/entitlements", params=params)
 
+<<<<<<< Updated upstream
+=======
+class AmbiguousName(ISCError):
+    """Several objects share one name: the run stops rather than guess which one is meant."""
+
+
+>>>>>>> Stashed changes
 class Onboarder:
     def __init__(self, isc, defaults, runlog=None):
         self.isc = isc
@@ -60,7 +67,39 @@ class Onboarder:
     def find_one(self, path, name, retries=10):
         res = self.isc.request("GET", path, params={"filters": f'name eq "{esc(name)}"', "limit": 2},
                                retries=retries)
+        if res and len(res) > 1:
+            # never guess which of several same-named objects to reuse or write to
+            raise AmbiguousName(f"More than one object is named '{name}' ({path}): refusing to pick one. "
+                           f"Remove or rename the duplicate in ISC first")
         return res[0] if res else None
+
+    def verify_unique(self, app, source, result):
+        """After a real run: each object the app owns must exist exactly once. Anything else marks the app
+        'partial' and names the object, so a duplicate is never silent."""
+        if self.isc.dry_run or source.get("_dry"):
+            return
+        checks = [("source", "/v3/sources", source["name"])]
+        if app.get("application"):
+            checks.append(("application", "/beta/source-apps/all", app["application"]))
+        checks += [("access profile", "/v3/access-profiles", ap["name"]) for ap in app.get("accessProfiles") or []]
+        dups = []
+        for kind, path, name in checks:
+            try:
+                n = len(self.isc.request("GET", path, params={"filters": f'name eq "{esc(name)}"', "limit": 5},
+                                         retries=3) or [])
+            except ISCError as e:
+                self.note("uniqueness_check_skipped", "  could not check for duplicate %s '%s': %s", kind, name,
+                          str(e)[:120], level=logging.WARNING, step="verify")
+                continue
+            if n > 1:
+                dups.append(f"{n} x {kind} '{name}'")
+        if dups:
+            self.note("duplicates_found", "  DUPLICATES in ISC: %s", "; ".join(dups), level=logging.ERROR,
+                      step="verify")
+            result.update(status="partial", duplicateError="; ".join(dups)[:500])
+        else:
+            self.rec("uniqueness_verified", "no duplicate source, application or access profile",
+                     step="verify")
 
     def created(self, res, what):
         """Result of a create call. None is only legitimate when dry-run swallowed the write."""
@@ -332,6 +371,8 @@ class Onboarder:
         try:
             # short retry here: if the lookup is unavailable we fall back to creating directly
             existing = self.find_one("/v3/access-profiles", name, retries=4)
+        except AmbiguousName:
+            raise  # never fall back to creating when the name is already taken twice
         except ISCError as e:
             self.note("access_profile_lookup_failed",
                       "  access profile lookup unavailable (%s) - trying to create directly", str(e)[:150],
@@ -437,6 +478,7 @@ class Onboarder:
             problems.append(str(e))
         if problems:
             result.update(status="partial", accessProfileError="; ".join(problems)[:500])
+        self.verify_unique(app, source, result)
 
     def run(self, app):
         result = {"app": app["appName"], "type": app["connectorType"], "status": "ok"}
