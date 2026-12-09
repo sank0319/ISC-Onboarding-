@@ -3,7 +3,6 @@
 apps:
   - appName: Demo-FileBased-App-CICD
     connectorType: delimited
-    reapplyConfig: true
     owner: seah.sanson
     application: Demo FileBased App CICD
     delimited:
