@@ -23,6 +23,7 @@ you change this page.
 | `isc-onboarding.yml` | Verified on `sandbox` (real runs, repeat runs, dry runs). Real runs start only from `main`; run logs are committed only when the repository is private |
 | `isc-connectivity-test.yml` | Verified (credentials from Vault only) |
 | `isc-discover.yml` | Verified: connectors, sources, one source (now with its correlation), and `entitlements` (a source's schemas and entitlements) |
+| Post-deploy verification (`verify.py`, a step of `isc-onboarding.yml`) | Built and unit-tested; not yet run on the tenant |
 | Offline rehearsal (`isc-rehearsal.yml`) | Runs the tests and the offline rehearsal on pull requests, no credentials |
 
 ## Safety

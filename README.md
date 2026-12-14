@@ -50,6 +50,7 @@ Status snapshot (dated, with what is verified and what is not): [`docs/status.md
 | `run_log.py` | JSON-lines run log with redaction |
 | `simulator.py` | in-memory ISC for tests and `--offline` |
 | `discover.py`, `connectivity_check.py` | read-only discovery and the connectivity test |
+| `verify.py` | read-only post-deploy gate: checks the tenant after a real run (source, correlation, accounts, entitlements, access profiles, application, each exactly once) |
 | `_sourcetemplate.py` (in `onboarding/scripts/`) | an exact copy of `connectors/_sourcetemplate.py`; nothing imports it (missing: a decision to delete it, see [scripts README](onboarding/scripts/README.md)) |
 | `connectors/` | one file per connector, plus the registry (`__init__.py`), the starter (`_template.py`) and the shared base (`_sourcetemplate.py`) ([guide](onboarding/scripts/connectors/README.md)) |
 

@@ -4,7 +4,7 @@
 apps:
   - appName: Sample-Jdbc-App
     connectorType: jdbc
-    owner: Sanson.Seah
+    owner: seah.sanson
     template: default                  # jdbcTemplates.<template> in onboarding/connectors/jdbc/jdbc-template.yaml
     application: Sample JDBC App
     jdbc:

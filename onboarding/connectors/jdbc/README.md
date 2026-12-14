@@ -56,7 +56,7 @@ An app can override any of these under its own `jdbc:` block; mappings are merge
 apps:
   - appName: Sample-Jdbc-App
     connectorType: jdbc
-    owner: Sanson.Seah                 # required
+    owner: seah.sanson                 # required
     template: default                  # optional: which jdbcTemplates entry
     application: Sample App            # optional
     jdbc:

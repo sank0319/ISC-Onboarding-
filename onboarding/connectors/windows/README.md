@@ -56,7 +56,7 @@ An app can override any of these under its own `windows:` block; mappings are me
 apps:
   - appName: Sample-Windows-App
     connectorType: windows
-    owner: Sanson.Seah                 # required
+    owner: seah.sanson                 # required
     template: default                  # optional: which windowsTemplates entry
     application: Sample App            # optional
     windows:

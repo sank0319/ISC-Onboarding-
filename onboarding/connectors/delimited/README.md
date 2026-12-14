@@ -66,7 +66,7 @@ reports what it would create; for an existing source the remaining writes are bl
 apps:
   - appName: Test-Delimited-App          # required, unique; also the default source name
     connectorType: delimited             # required
-    owner: Sanson.Seah                   # required: identity alias or e-mail of the application owner
+    owner: seah.sanson                   # required: identity alias or e-mail of the application owner
     application: Test Delimited App      # optional: ISC application to create
     sourceName: Test-Delimited-App       # optional: defaults to appName; also names the feed file
     reapplyConfig: false                 # optional: true = rewrite schema/correlation on an existing source

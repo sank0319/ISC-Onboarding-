@@ -56,7 +56,7 @@ An app can override any of these under its own `api:` block; mappings are merged
 apps:
   - appName: Sample-Api-App
     connectorType: api
-    owner: Sanson.Seah                 # required
+    owner: seah.sanson                 # required
     template: default                  # optional: which apiTemplates entry
     application: Sample App            # optional
     api:

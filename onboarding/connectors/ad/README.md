@@ -39,7 +39,7 @@ The run status is `partial` when anything was skipped or missing; the report lis
 apps:
   - appName: Treasury
     connectorType: ad
-    owner: Sanson.Seah
+    owner: seah.sanson
     application: Treasury                # required: the ISC application to attach profiles to
     ad:
       sourceName: Corp AD                # required: existing AD source in ISC

@@ -56,7 +56,7 @@ An app can override any of these under its own `linux:` block; mappings are merg
 apps:
   - appName: Sample-Linux-App
     connectorType: linux
-    owner: Sanson.Seah                 # required
+    owner: seah.sanson                 # required
     template: default                  # optional: which linuxTemplates entry
     application: Sample App            # optional
     linux:

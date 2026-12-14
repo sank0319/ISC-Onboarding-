@@ -3,7 +3,7 @@
 apps:
   - appName: Sample-Linux-App
     connectorType: linux
-    owner: Sanson.Seah
+    owner: seah.sanson
     template: default                  # linuxTemplates.<template> in onboarding/connectors/linux/linux-template.yaml
     application: Sample Linux App
     linux:

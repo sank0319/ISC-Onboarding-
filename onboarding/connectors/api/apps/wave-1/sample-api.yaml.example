@@ -3,7 +3,7 @@
 apps:
   - appName: Sample-Api-App
     connectorType: api
-    owner: Sanson.Seah
+    owner: seah.sanson
     template: default                  # apiTemplates.<template> in onboarding/connectors/api/api-template.yaml
     application: Sample API App
     api:
