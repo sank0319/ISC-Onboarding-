@@ -41,9 +41,15 @@ def test_mask_hides_credential_keys_and_url_userinfo():
 def test_connectors_filters_and_reports(capsys):
     isc = StubISC(connectors=[{"scriptName": "sqlloader-script", "name": "SQL Loader", "type": "SQL Loader"},
                               {"scriptName": "delimited", "name": "Delimited File", "type": "Delimited"}])
-    assert discover.main(["connectors"], isc=isc) == 0
+    assert discover.main(["connectors", "--query", "sql"], isc=isc) == 0
     out = capsys.readouterr().out
-    assert "sqlloader-script" in out and "delimited" not in out
+    assert "sqlloader-script" in out and "scriptName=delimited" not in out
+
+
+def test_empty_query_lists_everything(capsys):
+    isc = StubISC(connectors=[{"scriptName": "a"}, {"scriptName": "b"}])
+    assert discover.main(["connectors"], isc=isc) == 0
+    assert "2 of 2 connector(s)" in capsys.readouterr().out
 
 
 def test_connectors_falls_back_to_beta():
@@ -55,8 +61,8 @@ def test_connectors_falls_back_to_beta():
     assert discover.main(["connectors"], isc=Beta()) == 0
 
 
-def test_no_match_exit_code():
-    assert discover.main(["connectors", "--query", "zzz"], isc=StubISC()) == 1
+def test_no_match_is_not_an_error():
+    assert discover.main(["connectors", "--query", "zzz"], isc=StubISC()) == 0  # no match is not an error
 
 
 def test_source_output_has_template_and_no_secret(capsys):

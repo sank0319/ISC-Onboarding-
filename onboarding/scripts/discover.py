@@ -59,20 +59,25 @@ def show_connectors(isc, query):
     rows, path = listing(isc, ["/v3/connectors", "/beta/connectors"])
     hits = [c for c in rows if match(query, c.get("name"), c.get("type"), c.get("scriptName"))]
     print(f"{len(hits)} of {len(rows)} connector(s) match '{query}' ({path})")
+    if not hits:
+        print("  no match: run 'connectors' with an empty query to list every connector type")
     for c in sorted(hits, key=lambda c: str(c.get("scriptName"))):
         print(f"  scriptName={c.get('scriptName')}  name={c.get('name')}  type={c.get('type')}  "
               f"directConnect={c.get('directConnect')}")
-    return 0 if hits else 1
+    return 0
 
 
 def show_sources(isc, query):
     rows = isc.get_all("/v3/sources")
     hits = [s for s in rows if match(query, s.get("connector"), s.get("type"))]
     print(f"{len(hits)} of {len(rows)} source(s) use a connector matching '{query}'")
+    if not hits:
+        print("  no match: sources are matched on their connector script name, not on their own name. "
+              "Run 'connectors' to see the script names")
     for s in hits:
         cluster = (s.get("cluster") or {}).get("name") or (s.get("cluster") or {}).get("id")
         print(f"  name={s.get('name')}  connector={s.get('connector')}  cluster={cluster}  id={s.get('id')}")
-    return 0 if hits else 1
+    return 0
 
 
 TEMPLATE_KEYS = {"sqlloader": "sqlLoaderTemplates", "jdbc": "jdbcTemplates", "api": "apiTemplates",
@@ -171,13 +176,13 @@ def show_entitlements(isc, name):
 def main(argv=None, isc=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("what", choices=["connectors", "sources", "source", "entitlements"])
-    p.add_argument("--query", default=None, help="text to look for (default: sql; required for 'source')")
+    p.add_argument("--query", default=None, help="text to look for (default: empty = list everything; required for 'source' and 'entitlements')")
     p.add_argument("--template", choices=sorted(TEMPLATE_KEYS), default="sqlloader",
                    help="which template block for onboarding/connectors/<type>/template.yaml 'source' prints (default: sqlloader)")
     args = p.parse_args(argv)
     if args.what in ("source", "entitlements") and not args.query:
         p.error(f"'{args.what}' needs --query \"<source name>\"")
-    query = args.query if args.query is not None else "sql"
+    query = args.query or ""
     try:
         if isc is None:
             creds, _ = load_credentials()
