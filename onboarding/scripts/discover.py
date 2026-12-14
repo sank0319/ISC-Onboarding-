@@ -34,7 +34,7 @@ def mask(value, key=""):
         return [mask(v, key) for v in value]
     if value in (None, "") or isinstance(value, (bool, int, float)):
         return value
-    if SECRET_KEY.search(key):
+    if SECRET_KEY.search(key) and not NOT_A_SECRET.search(key):
         return MASK
     return URL_USERINFO.sub(r"\1" + MASK + "@", redact(value))
 
@@ -85,10 +85,18 @@ TEMPLATE_KEYS = {"sqlloader": "sqlLoaderTemplates", "jdbc": "jdbcTemplates", "ap
 CLUSTER_IN_TEMPLATE = ("jdbc", "api", "windows", "linux")  # these templates carry clusterId and secretEnv
 
 
+# Fields ISC sets itself on a live source (health, timestamps, display copies). They are not configuration
+# and must not be copied into a template: a new source would carry another source's status and cache stamp.
+RUNTIME_KEYS = {"cloudCacheUpdate", "since", "status", "healthy", "lockStatus", "deleteStatus", "enableStatus",
+                "encrypted", "cloudDisplayName", "cloudExternalId", "cloudExternalID"}
+NOT_A_SECRET = re.compile(r"method|type|mode", re.I)  # e.g. authenticationMethod: a choice, not a credential
+
+
 def secret_env(connector_attrs, kind):
     """{attribute: ENV_NAME} for the credential-looking attributes that have a value (jdbc templates only)."""
     return {k: f"{kind.upper()}_{re.sub('[^A-Za-z0-9]+', '_', str(k)).strip('_').upper()}"
-            for k, v in (connector_attrs or {}).items() if SECRET_KEY.search(str(k)) and v not in (None, "")}
+            for k, v in (connector_attrs or {}).items()
+            if SECRET_KEY.search(str(k)) and not NOT_A_SECRET.search(str(k)) and v not in (None, "")}
 
 
 def read_correlation(isc, source_id):
@@ -110,7 +118,7 @@ def template(src, schema, kind="sqlloader", correlation=None):
         "connector": src.get("connector"),
         "clusterId" if kind in CLUSTER_IN_TEMPLATE else "_": (src.get("cluster") or {}).get("id") or "",
         "connectorAttributes": {k: v for k, v in mask(src.get("connectorAttributes") or {}).items()
-                                if not (kind in CLUSTER_IN_TEMPLATE and v == MASK)},
+                                if k not in RUNTIME_KEYS and not (kind in CLUSTER_IN_TEMPLATE and v == MASK)},
         "schema": {
             "identityAttribute": schema.get("identityAttribute"),
             "displayAttribute": schema.get("displayAttribute"),

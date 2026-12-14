@@ -139,3 +139,17 @@ def test_entitlements_lists_schema_links_and_entitlements_read_only(capsys):
     out = capsys.readouterr().out
     assert "1 entitlement(s)" in out and "value='APPROVER'" in out and "schemaObjectType=group" in out
     assert all(m == "GET" for m, _ in isc.calls)
+
+
+def test_template_drops_run_time_fields_and_keeps_auth_method_visible(capsys):
+    src = {**SRC, "connector": "web-services-angularsc", "connectorAttributes": {
+        "genericWebServiceBaseUrl": "https://api.example/v1", "authenticationMethod": "Basic Auth",
+        "password": SECRET, "status": "SOURCE_STATE_HEALTHY", "healthy": True, "since": "2026-11-17",
+        "cloudCacheUpdate": 1794896623144, "cloudDisplayName": "X", "encrypted": "password"}}
+    isc = StubISC(sources=[src], schemas=SCHEMA)
+    assert discover.main(["source", "--query", "HR Loader", "--template", "api"], isc=isc) == 0
+    out = capsys.readouterr().out
+    assert SECRET not in out
+    assert "authenticationMethod: Basic Auth" in out and "password: API_PASSWORD" in out
+    for gone in ("SOURCE_STATE_HEALTHY", "cloudCacheUpdate", "cloudDisplayName", "since:", "healthy:", "encrypted:"):
+        assert gone not in out

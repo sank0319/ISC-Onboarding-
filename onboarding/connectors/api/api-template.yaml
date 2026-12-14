@@ -14,3 +14,36 @@ apiTemplates:
     correlation:
       - identityAttr: uid
         accountAttr: USER_ID
+
+  # "client": modelled on the client's web services sources (connector web-services-angularsc on the IAMPru Non-Prod
+  # Cluster, for example PLAZ - Simple CRM). Use it with `template: client` in the app YAML and give the app its own
+  # `genericWebServiceBaseUrl` and `connectionParameters` (the operations). Run-time fields that Discover prints
+  # (status, healthy, since, cloudCacheUpdate, cloudDisplayName, encrypted ...) are NOT part of a new source.
+  client:
+    connector: web-services-angularsc
+    clusterId: c4580e9ed6fd48abbebdf6e5bd0785af   # IAMPru Non-Prod Cluster
+    connectorAttributes:
+      connectionType: direct
+      connectorName: Web Services
+      templateApplication: Web Services Template
+      timeoutInSeconds: "60"
+      httpCookieSpecsStandard: "true"
+      fixedPlanMultivaluedAttribute: "true"
+      isGetObjectRequiredForPTA: true
+      throwProvBeforeRuleException: true
+      throwProvAfterRuleException: true
+      deleteThresholdPercentage: 10
+      enableHasMore: false
+      partitionAggregationEnabled: false
+      deltaAggregationEnabled: false
+      supportsDeltaAgg: "true"
+      genericWebServiceBaseUrl: REPLACE_WITH_BASE_URL
+    secretEnv: {}                       # add { password: API_PASSWORD } etc. when the target needs credentials
+    schema:
+      identityAttribute: id
+      displayAttribute: username
+      attributes: [id, username, name, email]
+      entitlementColumns: []
+    correlation:
+      - identityAttr: uid
+        accountAttr: username

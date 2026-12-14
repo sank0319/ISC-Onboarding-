@@ -1,0 +1,32 @@
+# API (web services) demo app for the client sandbox (iampru-dev). Creates the source, schema and correlation only:
+# createOnly stops before aggregation, so no data is read and nothing is built on top. The base URL is a public
+# test API (never a client system). When a real API is agreed: change the URL and operations, add secretEnv, remove createOnly.
+apps:
+  - appName: Demo-API-App-CICD
+    connectorType: api
+    owner: seah.sanson
+    template: client                    # apiTemplates.client in onboarding/connectors/api/api-template.yaml
+    application: Demo API App CICD
+    createOnly: true
+    api:
+      connectorAttributes:
+        genericWebServiceBaseUrl: https://jsonplaceholder.typicode.com
+        connectionParameters:
+          - operationType: Test Connection
+            uniqueNameForEndPoint: Test Connection
+            sequenceNumberForEndpoint: "1"
+            httpMethodType: GET
+            contextUrl: /users/1
+          - operationType: Account Aggregation
+            uniqueNameForEndPoint: Account Aggregation
+            sequenceNumberForEndpoint: "1"
+            httpMethodType: GET
+            contextUrl: /users
+            resMappingObj:
+              id: $.id
+              username: $.username
+              name: $.name
+              email: $.email
+    accessProfiles:
+      - name: Demo API App CICD - Approver
+        entitlementValues: [APPROVER]
