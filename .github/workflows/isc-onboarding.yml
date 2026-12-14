@@ -128,6 +128,23 @@ jobs:
           JDBC_PASSWORD: ${{ secrets.JDBC_PASSWORD }}  # only read when a JDBC source is created (see jdbcTemplates.secretEnv)
           DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
         run: python onboarding/scripts/onboard.py --apps "$APPS_GLOB" ${WAVE:+--wave "$WAVE"} ${APPS_CSV:+--apps-csv "$APPS_CSV"} $DRY_RUN_FLAG
+      - name: Verify the tenant (post-deploy)
+        if: ${{ !inputs.dry_run }}
+        env:
+          VAULT_ADDR: ${{ vars.VAULT_ADDR }}
+          VAULT_NAMESPACE: ${{ vars.VAULT_NAMESPACE }}
+          VAULT_ROLE: ${{ vars.VAULT_ROLE }}
+          VAULT_SECRET_PATH: ${{ vars.VAULT_SECRET_PATH }}
+          VAULT_AUTH_MOUNT: ${{ vars.VAULT_AUTH_MOUNT }}
+          VAULT_KV_MOUNT: ${{ vars.VAULT_KV_MOUNT }}
+          ISC_TARGET: ${{ inputs.target }}
+        run: python onboarding/scripts/verify.py --apps "$APPS_GLOB" ${WAVE:+--wave "$WAVE"} ${APPS_CSV:+--apps-csv "$APPS_CSV"}
+      - uses: actions/upload-artifact@v4
+        if: always() && !inputs.dry_run
+        with:
+          name: verification-report-${{ inputs.target }}
+          path: verification-report.json
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: always()
         with: 
