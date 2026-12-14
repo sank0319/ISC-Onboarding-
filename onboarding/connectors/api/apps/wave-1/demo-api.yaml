@@ -5,6 +5,7 @@ apps:
   - appName: Demo-API-App-CICD
     connectorType: api
     owner: seah.sanson
+    reapplyConfig: true
     template: client                    # apiTemplates.client in onboarding/connectors/api/api-template.yaml
     application: Demo API App CICD
     createOnly: true
