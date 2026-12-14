@@ -254,6 +254,25 @@ class Onboarder:
         self.note("schema_applied", "  schema applied (%d attributes, entitlements: %s)",
                   len(columns), sorted(ent_cols), step="schema", source_id=source_id)
 
+    def keep_default_schema(self, source_id, correlation):
+        """Connectors that ship their own account schema (Windows, Linux): leave it alone and only check that every
+        attribute the correlation rules use really exists on it. Rewriting it is refused by ISC because the built-in
+        correlation config references its attributes."""
+        schemas = self.isc.request("GET", f"/v3/sources/{source_id}/schemas") or []
+        acct = next((s for s in schemas if str(s.get("nativeObjectType") or s.get("name") or "").lower()
+                     in ("account", "user")), None)
+        if not acct and len(schemas) == 1:
+            acct = schemas[0]
+        if not acct:
+            raise ISCError(f"Account schema not found on source (found: {[s.get('name') for s in schemas]})")
+        names = [a.get("name") for a in acct.get("attributes") or []]
+        missing = [r["accountAttr"] for r in correlation if r["accountAttr"] not in names]
+        if missing:
+            raise ISCError(f"Correlation attribute(s) {missing} are not on the connector's own account schema. "
+                           f"It has: {names}. Set the correlation accountAttr to one of these")
+        self.note("schema_kept", "  connector's own account schema kept (%d attributes: %s)",
+                  len(names), names, step="schema", source_id=source_id)
+
     def apply_group_schema(self, source_id, group_cols, identity, display):
         """Entitlement ("group") schema for a delimited source that gets a separate entitlement file."""
         missing = {identity, display} - set(group_cols)

@@ -62,9 +62,10 @@ class SourceTemplate(Connector):
         if self.url_prefix and url is not None and not str(url).startswith(self.url_prefix):
             errs.append(f"{self.type} connectorAttributes.url must start with '{self.url_prefix}'")
         sch = tpl.get("schema") or {}
-        for k in ("identityAttribute", "displayAttribute", "attributes"):
-            if not sch.get(k):
-                errs.append(f"{self.type} schema.{k} missing")
+        if sch.get("useConnectorDefault") is not True:  # otherwise the template writes its own schema
+            for k in ("identityAttribute", "displayAttribute", "attributes"):
+                if not sch.get(k):
+                    errs.append(f"{self.type} schema.{k} missing")
         if not tpl.get("correlation"):
             errs.append(f"{self.type} correlation missing (needs human sign-off)")
         return errs
@@ -86,7 +87,10 @@ class SourceTemplate(Connector):
             result["note"] = "dry-run: schema/correlation/aggregation planned on new source"
             return
         if created or app.get("reapplyConfig"):
-            ob.apply_schema(source["id"], tpl["schema"], tpl["schema"]["attributes"])
+            if tpl["schema"].get("useConnectorDefault") is True:
+                ob.keep_default_schema(source["id"], tpl["correlation"])
+            else:
+                ob.apply_schema(source["id"], tpl["schema"], tpl["schema"]["attributes"])
             ob.apply_correlation(source["id"], tpl["correlation"])
         if app.get("createOnly"):  # source, schema and correlation only: no aggregation, no entitlements, no application
             result["note"] = "createOnly: source, schema and correlation created; aggregation and access build skipped"

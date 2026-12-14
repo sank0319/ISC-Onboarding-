@@ -7,10 +7,7 @@ linuxTemplates:
     connectorAttributes: {}            # host, port, user, authentication method ... (no secrets here)
     secretEnv: {}                      # e.g. { password: LINUX_PASSWORD }: read from the environment when the source is created
     schema:
-      identityAttribute: USER_ID
-      displayAttribute: USER_NAME
-      attributes: [USER_ID, USER_NAME, STATUS, GROUP]
-      entitlementColumns: [GROUP]
+      useConnectorDefault: true       # this connector creates its own account schema; ISC refuses to rewrite it
     correlation:
       - identityAttr: uid
-        accountAttr: USER_ID
+        accountAttr: username   # must be an attribute of the connector's own schema (checked at run time)

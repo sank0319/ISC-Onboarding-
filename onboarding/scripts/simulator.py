@@ -21,6 +21,10 @@ def parse_filter(expr):
     return (m[1], re.sub(r"\\(.)", r"\1", m[2])) if m else None
 
 
+# Connectors that create a default account schema (and a correlation config on it) as soon as the source exists.
+DEFAULT_SCHEMAS = {"windows-local": ["sAMAccountName", "Name"], "linux-angularsc": ["username", "uid"]}
+
+
 class Returns:
     def __init__(self, value):
         self.value = value
@@ -50,6 +54,7 @@ class FakeISC:
         self.calls, self.writes, self.faults = [], [], []
         self._ids = itertools.count(1)
         self.identities, self.sources, self.schemas, self.ents = {}, {}, {}, {}
+        self.locked = {}  # source id -> attribute names its connector's built-in config refuses to lose
         self.apps, self.aps, self.groups, self.tasks, self.corr = {}, {}, {}, {}, {}
         self.agg_polls, self.agg_status, self.feed = 0, "SUCCESS", []
         self.loaded = set()  # source ids that received an account feed
@@ -194,8 +199,13 @@ class FakeISC:
         self.unique(r, self.sources, "source")
         sid = self.new_id("src")
         self.sources[sid] = {**r.body, "id": sid}
+        default = next((v for k, v in DEFAULT_SCHEMAS.items() if str(r.body["connector"]).startswith(k)), None)
         self.schemas[f"sch{sid}"] = {"id": f"sch{sid}", "sourceId": sid, "name": "account",
-                                     "nativeObjectType": "account", "attributes": []}
+                                     "nativeObjectType": "account",
+                                     "attributes": [{"name": n} for n in (default or [])],
+                                     **({"identityAttribute": default[0], "displayAttribute": default[-1]} if default else {})}
+        if default:
+            self.locked[sid] = set(default)
         return dict(self.sources[sid])
 
     def get_schemas(self, r):
@@ -208,6 +218,10 @@ class FakeISC:
         for k in ("identityAttribute", "displayAttribute"):
             if r.body.get(k) not in names:
                 self.bad(r, 400, f"{k} '{r.body.get(k)}' is not a schema attribute")
+        gone = self.locked.get(r.m[1], set()) - set(names)
+        if gone:  # the real connectors refuse to drop attributes their built-in correlation config uses
+            self.bad(r, 400, f'Unable to delete attributes "{", ".join(sorted(gone))}" because it is referenced by '
+                             '"other configuration".')
         self.schemas[r.m[2]] = {**r.body, "sourceId": r.m[1]}
 
     def post_schema(self, r):
