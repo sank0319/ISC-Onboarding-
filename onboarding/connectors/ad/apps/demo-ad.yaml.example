@@ -1,0 +1,13 @@
+# AD demo app for the client sandbox (iampru-dev). Does NOT create or change a source: it reads the groups already
+# aggregated on the existing AD source and builds NEW objects on top: a governance group and an access profile per group,
+# and one application. Nothing on the AD source itself is changed.
+# Activate: replace replace.me@example.com in the approver column of data/sandbox/Demo-AD-App-CICD-group.csv with your own ISC e-mail, then rename this file to demo-ad.yaml.
+apps:
+  - appName: Demo-AD-App-CICD
+    connectorType: ad
+    owner: seah.sanson
+    application: Demo AD App CICD
+    ad:
+      sourceName: PCA - PRUASIA          # existing AD source (15,934 aggregated groups)
+      entitlementExport: onboarding/connectors/ad/data/{env}/Demo-AD-App-CICD-group.csv
+      accessProfileNameTemplate: "Demo AD App CICD - {name}"   # the governance group gets the same name

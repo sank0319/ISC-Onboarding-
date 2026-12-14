@@ -2,8 +2,8 @@
 # workflow (what = source, template = windows). Credentials never go here.
 windowsTemplates:
   default:
-    connector: REPLACE_WITH_WINDOWS_SCRIPT_NAME
-    clusterId: ""                      # the virtual appliance cluster
+    connector: windows-local-angularsc   # confirmed on iampru-dev (discover: connectors)
+    clusterId: c4580e9ed6fd48abbebdf6e5bd0785af   # IAMPru Non-Prod Cluster (virtual appliance)
     connectorAttributes: {}            # host, domain, account settings ... (no secrets here)
     secretEnv: {}                      # e.g. { password: WINDOWS_PASSWORD }: read from the environment when the source is created
     schema:

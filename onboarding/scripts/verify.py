@@ -26,6 +26,15 @@ from secrets_store import load_credentials
 log = logging.getLogger("verify")
 
 
+def account_schema(schemas):
+    """The account schema, found the way onboarder.apply_schema finds it: some connectors (web services, AD) name it
+    'account' but give it the native type 'User', others use 'account' as the native type."""
+    by_native = next((s for s in schemas if str(s.get("nativeObjectType") or s.get("name") or "").lower()
+                      in ("account", "user")), None)
+    by_name = next((s for s in schemas if str(s.get("name") or "").lower() == "account"), None)
+    return by_native or by_name or (schemas[0] if len(schemas) == 1 else None)
+
+
 class Verifier:
     def __init__(self, isc):
         self.isc = isc
@@ -64,7 +73,7 @@ class Verifier:
         facts["correlationRules"] = n_rules
         checks.append((n_rules > 0, f"correlation rule present ({n_rules})"))
         schemas = self.isc.request("GET", f"/v3/sources/{sid}/schemas") or []
-        account = next((s for s in schemas if (s.get("nativeObjectType") or s.get("name", "")).lower() == "account"), None)
+        account = account_schema(schemas)
         n_attr = len((account or {}).get("attributes") or [])
         facts["schemaAttributes"] = n_attr
         checks.append((n_attr > 0, f"account schema has attributes ({n_attr})"))

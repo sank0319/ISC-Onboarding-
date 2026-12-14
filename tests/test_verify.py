@@ -101,3 +101,24 @@ def test_ad_app_is_checked_from_the_access_profile_on():
           "accessProfiles": [{"name": "App1 - Approver", "entitlementValues": ["CN=x"]}]}
     r = run(FakeISC(), ad)
     assert r["ok"], failed(r)
+
+
+def test_account_schema_is_found_when_native_type_is_user():
+    """Web services sources: schema name 'account', nativeObjectType 'user' (seen on iampru-dev)."""
+    schemas = [{"name": "account", "nativeObjectType": "user", "attributes": [{"name": "id"}]},
+               {"name": "group", "nativeObjectType": "group", "attributes": []}]
+    assert verify.account_schema(schemas)["name"] == "account"
+    assert verify.account_schema([{"name": "x", "nativeObjectType": "account"}])["name"] == "x"
+    assert verify.account_schema([]) is None
+
+
+def test_source_with_user_native_type_schema_passes():
+    class UserSchema(FakeISC):
+        def request(self, method, path, params=None, **kw):
+            if path.endswith("/schemas"):
+                return [{"name": "account", "nativeObjectType": "user", "attributes": [{"name": "id"}]},
+                        {"name": "group", "nativeObjectType": "group", "attributes": []}]
+            return super().request(method, path, params, **kw)
+    r = run(UserSchema(aps=[], apps=[], accounts=[]), dict(APP, connectorType="api", createOnly=True))
+    assert r["ok"], failed(r)
+    assert r["facts"]["schemaAttributes"] == 1

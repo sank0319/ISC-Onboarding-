@@ -1,0 +1,19 @@
+# Linux demo app for the client sandbox (iampru-dev) with DUMMY host details: the host never resolves, so nothing is read.
+# createOnly: the pipeline creates the source, schema and correlation, then stops (no aggregation, no application).
+# No credentials: nothing here needs a secret. When a real test host is agreed: change host/user, add secretEnv,
+# remove createOnly. The attribute names below are the connector's best-known ones; confirm them with discover
+# (what = source, query = Demo-Linux-App-CICD, template = linux) after the first run and correct the template.
+apps:
+  - appName: Demo-Linux-App-CICD
+    connectorType: linux
+    owner: seah.sanson
+    template: default                  # linuxTemplates.default in onboarding/connectors/linux/linux-template.yaml
+    application: Demo Linux App CICD
+    createOnly: true
+    linux:
+      connectorAttributes:
+        host: linux-dummy.example.invalid
+        user: dummy_readonly_user
+    accessProfiles:
+      - name: Demo Linux App CICD - Approver
+        entitlementValues: [APPROVER]
