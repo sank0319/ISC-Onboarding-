@@ -1,4 +1,7 @@
 # Linux connector template (SSH through a virtual appliance). Fill in from a working source with the ISC discover
+# linux-angularsc keeps its own account schema (14 attributes, identity and display `username`, entitlement column `groups`): the pipeline does not rewrite it.
+# Confirmed with discover on a created source: ISC keeps `host` and `user` as given and adds connectionType: direct.
+# Authentication attribute names are not confirmed yet (needs a real source or a test host).
 # workflow (what = source, template = linux). Credentials never go here.
 linuxTemplates:
   default:

@@ -1,4 +1,4 @@
-# Status snapshot: 2026-12-02
+# Status snapshot: 2026-12-14
 
 The schedule against reality. "Verified" means seen working on the client's sandbox tenant `iampru-dev`. "Built" means
 written and passing the offline tests and the offline rehearsal only. "Planned" means not started. Update the date when
@@ -12,9 +12,9 @@ you change this page.
 | `sqlloader` | **Verified** on `iampru-dev` with the `default` template (`Sample-SqlLoader-App-CICD`); `client` template built and rehearsed offline | the `client` template run on the tenant; a repeat run with the final names; the account count in the UI |
 | `jdbc` | **Source creation verified** on `iampru-dev` with dummy database details and `createOnly` (`Sample-JDBC-App-CICD`: source, cluster, schema, correlation, repeat run reuses it) | real database details and `JDBC_PASSWORD` from the client; aggregation, entitlements, application and access profile; driver JAR handling |
 | `ad` | Built | design after the client's answers (create a source or reuse `Pru AD`); governance-group name length limit and self-approval behaviour on the tenant |
-| `api` | Built | real connector script name |
-| `windows` | Built | real connector script name and cluster ID |
-| `linux` | Built | real connector script name and cluster ID |
+| `api` | **Source, schema and correlation verified** on `iampru-dev` (`Demo-API-App-CICD`: `web-services-angularsc` on the IAMPru Non-Prod Cluster, `createOnly`, public test API; post-deploy verification green) | a real API and its credentials; aggregation, entitlements, application and access profile |
+| `windows` | **Source and correlation verified** on `iampru-dev` (`Demo-Windows-App-CICD`: `windows-local-angularsc`, `createOnly`, dummy host; the connector's own 27-attribute schema is kept, correlation `uid` to `sAMAccountName`) | a test host reachable from the cluster and its credentials; aggregation, entitlements (`groups`), application and access profile |
+| `linux` | **Source and correlation verified** on `iampru-dev` (`Demo-Linux-App-CICD`: `linux-angularsc`, `createOnly`, dummy host; the connector's own 14-attribute schema is kept, correlation `uid` to `username`) | a test host reachable from the cluster and its credentials; aggregation, entitlements (`groups`), application and access profile |
 
 ## Workflows
 
@@ -23,7 +23,7 @@ you change this page.
 | `isc-onboarding.yml` | Verified on `sandbox` (real runs, repeat runs, dry runs). Real runs start only from `main`; run logs are committed only when the repository is private |
 | `isc-connectivity-test.yml` | Verified (credentials from Vault only) |
 | `isc-discover.yml` | Verified: connectors, sources, one source (now with its correlation), and `entitlements` (a source's schemas and entitlements) |
-| Post-deploy verification (`verify.py`, a step of `isc-onboarding.yml`) | Built and unit-tested; not yet run on the tenant |
+| Post-deploy verification (`verify.py`, a step of `isc-onboarding.yml`) | Verified on `iampru-dev` (it caught a real mismatch while the API demo was built) |
 | Offline rehearsal (`isc-rehearsal.yml`) | Runs the tests and the offline rehearsal on pull requests, no credentials |
 
 ## Safety

@@ -13,7 +13,7 @@ type, the template key and the cluster rule.
 | Virtual appliance cluster | **required**: the source runs on a virtual appliance cluster |
 | Feed file | none |
 | Credential | environment variable named in `secretEnv` (the sample uses `LINUX_PASSWORD`; the code has no default name), never YAML |
-| Status | built and tested offline with a made-up host; not run on the tenant |
+| Status | source and correlation verified on `iampru-dev` with `Demo-Linux-App-CICD` (`createOnly`, dummy host); no aggregation yet |
 
 ## What is in this folder
 | Path | What it is | Rule |

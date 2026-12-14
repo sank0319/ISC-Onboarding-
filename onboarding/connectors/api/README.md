@@ -13,7 +13,7 @@ type, the template key and the cluster rule.
 | Virtual appliance cluster | normally **not needed** (set one only if the API is reachable only from inside the network) |
 | Feed file | none |
 | Credential | environment variable named in `secretEnv` (the sample uses `API_TOKEN`; the code has no default name), never YAML |
-| Status | built and tested offline with a made-up host; not run on the tenant |
+| Status | source, schema and correlation verified on `iampru-dev` with `Demo-API-App-CICD` (`createOnly`, public test API); no aggregation yet |
 
 ## What is in this folder
 | Path | What it is | Rule |

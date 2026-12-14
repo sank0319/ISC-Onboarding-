@@ -1,4 +1,7 @@
 # Windows connector template (runs on a virtual appliance). Fill in from a working source with the ISC discover
+# windows-local-angularsc keeps its own account schema (27 attributes, identity and display `sAMAccountName`, entitlement column `groups`): the pipeline does not rewrite it.
+# Confirmed with discover on a created source: ISC keeps `host` and `user` as given and adds connectionType: direct.
+# Authentication attribute names are not confirmed yet (needs a real source or a test host).
 # workflow (what = source, template = windows). Credentials never go here.
 windowsTemplates:
   default:

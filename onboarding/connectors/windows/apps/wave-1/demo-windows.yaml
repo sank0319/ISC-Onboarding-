@@ -10,7 +10,6 @@ apps:
     template: default                  # windowsTemplates.default in onboarding/connectors/windows/windows-template.yaml
     application: Demo Windows App CICD
     createOnly: true
-    reapplyConfig: true                # remove after the first successful run: the source was left half-built by an earlier attempt
     windows:
       connectorAttributes:
         host: windows-dummy.example.invalid
