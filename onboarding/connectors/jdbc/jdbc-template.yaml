@@ -17,11 +17,11 @@ jdbcTemplates:
       - identityAttr: uid
         accountAttr: USER_ID
 
-  # "client": modelled on the client's existing JDBC sources (connector jdbc-angularsc on the IAMPru Non-Prod Cluster).
+  # "client": modelled on the client's existing JDBC sources (connector jdbc-angularsc); runs on the Non-Prod Cluster, because the IAMPru Non-Prod Cluster has no virtual appliance.
   # Use it with `template: client` in the app YAML, and fill in the REPLACE_* values for your database.
   client:
     connector: jdbc-angularsc
-    clusterId: c4580e9ed6fd48abbebdf6e5bd0785af   # IAMPru Non-Prod Cluster
+    clusterId: d6872115642c4c5e966a928d4312453a   # Non-Prod Cluster (has the online virtual appliance; PCA - PRUASIA runs here)
     connectorAttributes:
       connectionType: direct
       databaseName: Other
