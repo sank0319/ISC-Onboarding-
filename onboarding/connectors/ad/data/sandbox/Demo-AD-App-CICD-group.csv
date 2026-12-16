@@ -1,4 +1,4 @@
 cn,distinguishedName,description,extensionAttribute10
-TS_Service,"CN=TS_Service,OU=Groups,OU=Life,OU=HK,DC=Prudev,DC=indev,DC=asdev",Demo: access via AD group TS_Service,<<replace.me@example.com>>
-PLT_PIP_Review_Approval,"CN=PLT_PIP_Review_Approval,OU=Groups,OU=Life,OU=TH,DC=Prudev,DC=indev,DC=asdev",Demo: access via AD group PLT_PIP_Review_Approval,<<replace.me@example.com>>
-GEN-DLSUNSupRead,"CN=GEN-DLSUNSupRead,OU=Groups,OU=Life,OU=MY,DC=Prudev,DC=indev,DC=asdev",Demo: access via AD group GEN-DLSUNSupRead,<<replace.me@example.com>>
+TS_Service,"CN=TS_Service,OU=Groups,OU=Life,OU=HK,DC=Prudev,DC=indev,DC=asdev",Demo: access via AD group TS_Service,<<sansonseah@kpmg.com.sg>>
+PLT_PIP_Review_Approval,"CN=PLT_PIP_Review_Approval,OU=Groups,OU=Life,OU=TH,DC=Prudev,DC=indev,DC=asdev",Demo: access via AD group PLT_PIP_Review_Approval,<<sansonseah@kpmg.com.sg>>
+GEN-DLSUNSupRead,"CN=GEN-DLSUNSupRead,OU=Groups,OU=Life,OU=MY,DC=Prudev,DC=indev,DC=asdev",Demo: access via AD group GEN-DLSUNSupRead,<<sansonseah@kpmg.com.sg>>
