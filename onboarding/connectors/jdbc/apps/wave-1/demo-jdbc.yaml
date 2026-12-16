@@ -1,0 +1,36 @@
+# JDBC demo app for the client sandbox (iampru-dev): a real non-prod DB2 database (ODSUATTW), read-only SELECT.
+# Not createOnly: ISC aggregates the accounts. New source name on purpose (Sample-JDBC-App-CICD holds dummy details).
+# The password is NOT here: it is the GitHub secret JDBC_PASSWORD in the `sandbox` environment.
+# Access profiles are added in a second step, once the aggregated entitlement values (the ROLE strings) are known:
+# run discover (what = entitlements, query = Demo-JDBC-App-CICD), then add the profile below.
+apps:
+  - appName: Demo-JDBC-App-CICD
+    connectorType: jdbc
+    owner: seah.sanson
+    template: client                    # jdbcTemplates.client in onboarding/connectors/jdbc/jdbc-template.yaml
+    application: Demo JDBC App CICD
+    jdbc:
+      connectorAttributes:              # merged onto the client template (no passwords here)
+        url: jdbc:db2://10.136.58.111:50000/ODSUATTW
+        user: srviiqro
+        driverClass: com.ibm.db2.jcc.DB2Driver
+        testConnSQL: select 1 from sysibm.sysdummy1      # DB2 has no bare "select 1"
+        mergeRows: true                 # one row per account and role: the roles are merged onto the account
+        mergeColumns: [ROLE]
+        indexColumns: [USR_ID]
+        SQL: |
+          SELECT DISTINCT SFA_USR_ACCOUNT.USR_ID, CDE_DESC.CDE_DESC, SFA_NONAGT_MAST.GIVEN_NAME, SFA_NONAGT_MAST.OTHER_NAME, TRIM(SFA_USR_ROLE.ROLE) || ' (' || TRIM(SFA_USR_ROLE.REALM) || ' - ' || TRIM(SFA_REALM.DESC) || ')' ROLE, SFA_USR_ACCOUNT.LAST_LOGON_DTE, SFA_USR_ACCOUNT.PASS_LAST_CHG_DTE, SFA_USR_ACCOUNT.STATUS_CDE
+          FROM DB2TW.SFA_NONAGT_MAST SFA_NONAGT_MAST, DB2TW.SFA_USR_ACCOUNT SFA_USR_ACCOUNT, DB2TW.SFA_USR_ROLE SFA_USR_ROLE, DB2TW.CDE_DESC CDE_DESC, DB2TW.SFA_REALM SFA_REALM
+          WHERE (SFA_USR_ACCOUNT.USR_ID = SFA_NONAGT_MAST.USR_ID) and (SFA_USR_ROLE.USR_ID = SFA_USR_ACCOUNT.USR_ID) and (SFA_USR_ACCOUNT.STATUS_CDE = CDE_DESC.CDE_ITM) and (SFA_USR_ROLE.REALM = SFA_REALM.REALM)
+          and ((CDE_DESC.COMPANY_NUM = '2') and (CDE_DESC.CDE_TYP = 'ESAP')) and (SFA_USR_ACCOUNT.STATUS_CDE != 'T') and (SFA_USR_ROLE.REALM in ('esv_tw_cs','rds_tw','esv_tw_gi','agent_tw','etl_tw'))
+          and (SFA_USR_ROLE.ROLE not like 'csr%') ORDER BY SFA_USR_ACCOUNT.USR_ID
+      secretEnv:
+        password: JDBC_PASSWORD         # environment variable holding the database password
+      schema:
+        identityAttribute: USR_ID
+        displayAttribute: USR_ID
+        attributes: [USR_ID, CDE_DESC, GIVEN_NAME, OTHER_NAME, ROLE, LAST_LOGON_DTE, PASS_LAST_CHG_DTE, STATUS_CDE]
+        entitlementColumns: [ROLE]
+      correlation:
+        - identityAttr: uid
+          accountAttr: USR_ID
