@@ -19,7 +19,7 @@ import sys
 from batch import load_apps, select_apps, target_env, with_env
 from common import esc
 from isc_client import ISCClient, ISCError
-from onboarder import is_pipeline_source, list_source_entitlements
+from onboarder import is_correlated, is_pipeline_source, list_source_entitlements
 from run_log import register_secret
 from secrets_store import load_credentials
 
@@ -83,7 +83,7 @@ class Verifier:
         # every source that gets its own data (a feed file, or a connector reading a database/API/host): accounts must exist.
         # Zero correlated accounts is reported in the check text but does not fail: the identities may not carry those IDs.
         accounts = self.isc.get_all("/v3/accounts", params={"filters": f'sourceId eq "{sid}"'})
-        correlated = sum(1 for a in accounts if a.get("identityId"))
+        correlated = sum(1 for a in accounts if is_correlated(a))
         facts.update(accounts=len(accounts), correlatedAccounts=correlated)
         note = " - none correlated: check the correlation rule" if accounts and not correlated else ""
         checks.append((len(accounts) > 0, f"accounts loaded ({len(accounts)}, {correlated} correlated){note}"))

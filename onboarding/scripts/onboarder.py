@@ -30,6 +30,14 @@ NON_AD_APPROVALS = [
 
 
 
+def is_correlated(account):
+    """ISC's own 'uncorrelated' flag when the account carries one (uncorrelated accounts can still have an identityId on
+    iampru-dev), otherwise whether it has an identityId."""
+    if "uncorrelated" in account:
+        return not account["uncorrelated"]
+    return bool(account.get("identityId"))
+
+
 def aggregation_hint(text):
     """What to check when an aggregation stalls or fails, added to the error so the log explains itself."""
     t = str(text).lower()
@@ -247,7 +255,7 @@ class Onboarder:
             page = self.isc.request("GET", "/v3/accounts", params={"filters": f'sourceId eq "{source_id}"',
                                                                    "limit": 250, "offset": offset}) or []
             n += len(page)
-            corr += sum(1 for a in page if a.get("identityId"))
+            corr += sum(1 for a in page if is_correlated(a))
             if len(page) < 250:
                 return n, corr, False
             offset += 250

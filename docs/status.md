@@ -10,7 +10,7 @@ you change this page.
 |---|---|---|
 | `delimited` (File Based) | **Verified** on `iampru-dev`: source, schema, correlation, upload, requestable entitlements, application and access profile (`Sample-FileBased-App-CICD`) | account count and correlation result checked in the UI; the separate entitlement (group) file is built but its result is not what the client's sources show (see the delimited README) |
 | `sqlloader` | **Verified** on `iampru-dev` with the `default` template (`Sample-SqlLoader-App-CICD`); `client` template built and rehearsed offline | the `client` template run on the tenant; a repeat run with the final names; the account count in the UI |
-| `jdbc` | **Source creation verified** on `iampru-dev` with dummy database details and `createOnly` (`Sample-JDBC-App-CICD`: source, cluster, schema, correlation, repeat run reuses it) | real database details and `JDBC_PASSWORD` from the client; aggregation, entitlements, application and access profile; driver JAR handling |
+| `jdbc` | **Real aggregation verified** (16 Dec) on `iampru-dev` against the non-prod DB2 (`Demo-JDBC-App-CICD` on the Non-Prod Cluster): 155 accounts, 23 `ROLE` entitlements; access profiles and application added from the real role values. Earlier source creation verified with dummy details (`Sample-JDBC-App-CICD`) | correlation: the 155 accounts are uncorrelated because `USR_ID` (e.g. `09AM1S01`) matches no identity `uid`; ask the client which identity attribute holds these IDs; the driver JAR is uploaded by hand on the source |
 | `ad` | Built | design after the client's answers (create a source or reuse `Pru AD`); governance-group name length limit and self-approval behaviour on the tenant |
 | `api` | **Source, schema and correlation verified** on `iampru-dev` (`Demo-API-App-CICD`: `web-services-angularsc` on the IAMPru Non-Prod Cluster, `createOnly`, public test API; post-deploy verification green) | a real API and its credentials; aggregation, entitlements, application and access profile |
 | `windows` | **Source and correlation verified** on `iampru-dev` (`Demo-Windows-App-CICD`: `windows-local-angularsc`, `createOnly`, dummy host; the connector's own 27-attribute schema is kept, correlation `uid` to `sAMAccountName`) | a test host reachable from the cluster and its credentials; aggregation, entitlements (`groups`), application and access profile |
@@ -48,3 +48,12 @@ code and docs agree with each other; the verified rows above are what has been s
 - Production: Vault role and path, `data/production/` feeds, required reviewers.
 
 The evidence to attach per application is in [`validation-evidence.md`](validation-evidence.md).
+
+## Checks added after the first real JDBC run (16 Dec)
+Shared by every connector that reads its own data (JDBC, API, Windows, Linux; the file-based ones share the accounts report):
+- Preflight: a source whose cluster has no virtual appliance is refused before anything is created (dry runs too); a failing ISC connection test stops the run before the long aggregation wait. If the cluster or the test call cannot be read, the run goes on with a warning.
+- The aggregation log now carries ISC's own messages plus a short "what to check" list (appliance, firewall, driver jar, credentials).
+- After aggregation: accounts loaded and accounts correlated are logged; zero accounts or zero correlated accounts is a warning. `verify.py` checks that accounts exist for every non-`createOnly` source.
+- JDBC: the URL's database (db2, oracle, sqlserver, mysql, mariadb, postgresql) picks the driver class and a valid connection-test query unless the app sets its own; a driver that does not belong to the URL is refused.
+- `discover.py clusters` lists the virtual appliance clusters with their appliance count. The cluster and connection-test calls are not yet confirmed against the tenant (the first real run will show).
+- Open: the Windows, Linux and API templates still name the IAMPru Non-Prod Cluster, which has no appliance; a real aggregation on them needs the Non-Prod Cluster id.
