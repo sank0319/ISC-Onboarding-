@@ -30,6 +30,16 @@ NON_AD_APPROVALS = [
 
 
 
+def aggregation_hint(text):
+    """What to check when an aggregation stalls or fails, added to the error so the log explains itself."""
+    t = str(text).lower()
+    if any(k in t for k in ("not be sending responses", "timeout", "timed out", "no response", "client")):
+        return (" | Check, in order: the cluster has an active virtual appliance; the appliance can reach the "
+                "database host and port (firewall); the JDBC driver jar is uploaded on the source (Connector files); "
+                "the credentials are right")
+    return ""
+
+
 def list_source_entitlements(isc, source_id):
     """Entitlements of one source. /beta/entitlements is tried first; if the tenant answers 404, /v2025/entitlements."""
     params = {"filters": f'source.id eq "{source_id}"'}
@@ -174,11 +184,99 @@ class Onboarder:
                 status = st.get("completionStatus")
                 self.note("aggregation_done", "  aggregation task %s finished: %s", task_id, status,
                           step="aggregate", task_status=status)
+                detail = json.dumps(st.get("messages"))[:500] if st.get("messages") else ""
+                if status != "SUCCESS" and detail:
+                    self.note("aggregation_detail", "  aggregation messages: %s", detail,
+                              level=logging.WARNING, step="aggregate")
                 if status in ("ERROR", "TERMINATED", "TEMP_ERROR"):
-                    raise ISCError(f"Aggregation failed: {json.dumps(st.get('messages'))[:500]}")
+                    raise ISCError(f"Aggregation failed: {detail}{aggregation_hint(detail)}")
+                if status == "WARNING":
+                    self.note("aggregation_hint", "  aggregation warning:%s", aggregation_hint(detail) or " see the source's Aggregation tab",
+                              level=logging.WARNING, step="aggregate")
                 return
             time.sleep(15)
-        raise ISCError(f"Aggregation task {task_id} timed out")
+        raise ISCError(f"Aggregation task {task_id} timed out{aggregation_hint('timeout')}")
+
+    # ----- preflight and after-the-fact checks (shared by every connector that reads from a source)
+    def check_cluster(self, cluster_id):
+        """Stop before creating a source on a virtual appliance cluster that has no appliance at all.
+        Only an explicit empty client list blocks: an unreadable cluster, or a status other than NORMAL, only warns."""
+        try:
+            cl = self.isc.request("GET", f"/beta/managed-clusters/{cluster_id}", retries=2)
+        except ISCError as e:
+            self.note("cluster_unreadable", "  cluster %s could not be read (%s): cluster check skipped", cluster_id,
+                      str(e)[:150], level=logging.WARNING, step="preflight")
+            return
+        if not isinstance(cl, dict):
+            self.note("cluster_unreadable", "  cluster %s returned nothing readable: cluster check skipped", cluster_id,
+                      level=logging.WARNING, step="preflight")
+            return
+        name = cl.get("name") or cluster_id
+        clients = cl.get("clientIds") if "clientIds" in cl else cl.get("clients")
+        if (isinstance(clients, list) and not clients) or cl.get("clientCount") == 0:
+            raise ISCError(f"Cluster '{name}' ({cluster_id}) has no virtual appliance, so nothing can run this source's "
+                           f"jobs. Use a cluster that has an active appliance (see the cluster of an existing working "
+                           f"source: discover.py source --query \"<that source>\") or ask the client to add one")
+        status = str(cl.get("status") or "").upper()
+        if status and status != "NORMAL":
+            self.note("cluster_status", "  cluster '%s' reports status %s: check its virtual appliances if the aggregation stalls",
+                      name, status, level=logging.WARNING, step="preflight")
+        else:
+            self.note("cluster_ok", "  cluster '%s' has virtual appliance(s)", name, step="preflight")
+
+    def test_connection(self, source_id):
+        """Ask ISC to test the source's connection before a long aggregation. Only an explicit failure blocks:
+        if the call itself is unavailable or answers in an unexpected shape, the run goes on."""
+        try:
+            res = self.isc.request("POST", f"/beta/sources/{source_id}/connector/test-configuration")
+        except ISCError as e:
+            self.note("connection_test_unavailable", "  connection test could not be run (%s): continuing", str(e)[:150],
+                      level=logging.WARNING, step="preflight")
+            return
+        res = res if isinstance(res, dict) else {}
+        failed = str(res.get("status") or "").upper() in ("FAILURE", "FAILED", "ERROR") or res.get("success") is False
+        if failed:
+            detail = json.dumps(res.get("errors") or res.get("message") or res)[:400]
+            raise ISCError(f"Connection test failed: {detail}{aggregation_hint(detail)}")
+        self.note("connection_ok", "  connection test passed", step="preflight")
+
+    def account_stats(self, source_id, cap=2000):
+        """(accounts, correlated, capped): counted from the first `cap` accounts only."""
+        n = corr = offset = 0
+        while n < cap:
+            page = self.isc.request("GET", "/v3/accounts", params={"filters": f'sourceId eq "{source_id}"',
+                                                                   "limit": 250, "offset": offset}) or []
+            n += len(page)
+            corr += sum(1 for a in page if a.get("identityId"))
+            if len(page) < 250:
+                return n, corr, False
+            offset += 250
+        return n, corr, True
+
+    def report_accounts(self, source_id, result):
+        """Say how many accounts the aggregation loaded and how many were correlated; warn on zero (never fails the run)."""
+        if self.isc.dry_run or str(source_id).startswith("DRYRUN"):
+            return
+        try:
+            n, corr, capped = self.account_stats(source_id)
+        except ISCError as e:
+            self.note("accounts_unreadable", "  accounts could not be counted: %s", str(e)[:150],
+                      level=logging.WARNING, step="accounts")
+            return
+        plus = "+" if capped else ""
+        result.update(accounts=n, correlatedAccounts=corr)
+        self.note("accounts_loaded", "  %d%s account(s) loaded, %d%s correlated to an identity", n, plus, corr, plus,
+                  step="accounts", accounts=n, correlated=corr)
+        if n == 0:
+            self.warn(result, "no accounts after aggregation: check the source's query/feed and its Aggregation tab")
+        elif corr == 0:
+            self.warn(result, "no account is correlated to an identity: the correlation rule compares an identity "
+                              "attribute with an account attribute, and none of the values match. Find which identity "
+                              "attribute holds these accounts' IDs and change the rule (then run once with reapplyConfig: true)")
+
+    def warn(self, result, text):
+        self.note("warning", "  WARNING: %s", text, level=logging.WARNING, step="check")
+        result.setdefault("warnings", []).append(text)
 
     # ----- source build steps
     def ensure_source(self, app, connector, connector_attrs, cluster_id=None):
@@ -470,6 +568,7 @@ class Onboarder:
 
     # ----- shared tail of the source-based connectors (sqlloader, delimited)
     def finish_non_ad(self, app, source, result):
+        self.report_accounts(source["id"], result)
         ents = self.source_entitlements(source["id"], refresh=True)
         if not ents:
             self.note("no_entitlements", "  no entitlements found on source after aggregation",

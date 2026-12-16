@@ -74,14 +74,20 @@ class SourceTemplate(Connector):
         _, tpl = self.template(ob.d, app)
         attrs = dict(tpl.get("connectorAttributes") or {})
         name = app.get("sourceName", app["appName"])
-        if not ob.isc.dry_run and not ob.find_one("/v3/sources", name):  # secrets are only needed to create it
+        cluster = tpl.get("clusterId") or ob.d.get("clusterId")
+        existing = ob.find_one("/v3/sources", name)
+        # preflight: the source's jobs run on this cluster, so stop early when it has no virtual appliance.
+        # A createOnly app that reuses an existing source reads nothing, so it is not checked.
+        if cluster and not (existing and app.get("createOnly")):  # any source with a cluster runs its jobs there
+            ob.check_cluster(cluster)
+        if not ob.isc.dry_run and not existing:  # secrets are only needed to create it
             for attr, env in (tpl.get("secretEnv") or {}).items():
                 value = os.environ.get(env, "")
                 if not value:
                     raise ISCError(f"environment variable {env} (for {attr}) is not set")
                 register_secret(value)
                 attrs[attr] = value
-        source, created = ob.ensure_source(app, tpl["connector"], attrs, tpl.get("clusterId") or ob.d.get("clusterId"))
+        source, created = ob.ensure_source(app, tpl["connector"], attrs, cluster)
         result["source"] = "created" if created else "existing"
         if source.get("_dry"):
             result["note"] = "dry-run: schema/correlation/aggregation planned on new source"
@@ -96,5 +102,12 @@ class SourceTemplate(Connector):
             result["note"] = "createOnly: source, schema and correlation created; aggregation and access build skipped"
             ob.note("create_only", "  createOnly: stopping before aggregation (no data read, no application built)", step="aggregate")
             return
+        if created:
+            self.after_create(ob, app, source)
+        if app.get("testConnection", True):
+            ob.test_connection(source["id"])  # fail in seconds, not after a 30 minute aggregation wait
         ob.aggregate(source["id"])
         ob.finish_non_ad(app, source, result)
+
+    def after_create(self, ob, app, source):
+        """Hook for connector-specific notes after a new source is created (before aggregation)."""

@@ -1,14 +1,21 @@
 # JDBC demo app for the client sandbox (iampru-dev): a real non-prod DB2 database (ODSUATTW), read-only SELECT.
 # Not createOnly: ISC aggregates the accounts. New source name on purpose (Sample-JDBC-App-CICD holds dummy details).
 # The password is NOT here: it is the GitHub secret JDBC_PASSWORD in the `sandbox` environment.
-# Access profiles are added in a second step, once the aggregated entitlement values (the ROLE strings) are known:
-# run discover (what = entitlements, query = Demo-JDBC-App-CICD), then add the profile below.
+# Access profiles use the aggregated ROLE strings (found with discover: what = entitlements, query = Demo-JDBC-App-CICD).
 apps:
   - appName: Demo-JDBC-App-CICD
     connectorType: jdbc
     owner: seah.sanson
     template: client                    # jdbcTemplates.client in onboarding/connectors/jdbc/jdbc-template.yaml
     application: Demo JDBC App CICD
+    accessProfiles:
+      - name: Demo JDBC App CICD - eNotice Admin
+        entitlementValues:
+          - ADMIN (rds_tw - eNotice)
+      - name: Demo JDBC App CICD - eNotice User
+        entitlementValues:
+          - RDSUSER (rds_tw - eNotice)
+          - CSR (rds_tw - eNotice)
     jdbc:
       connectorAttributes:              # merged onto the client template (no passwords here)
         url: jdbc:db2://10.136.58.111:50000/ODSUATTW

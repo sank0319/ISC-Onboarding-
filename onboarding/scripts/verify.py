@@ -80,11 +80,13 @@ class Verifier:
         if app.get("createOnly"):
             checks.append((True, "createOnly: stopped after source, schema and correlation (nothing else expected)"))
             return
-        if app.get("connectorType") in ("delimited", "sqlloader"):  # fed by a file: accounts must exist
-            accounts = self.isc.get_all("/v3/accounts", params={"filters": f'sourceId eq "{sid}"'})
-            correlated = sum(1 for a in accounts if a.get("identityId"))
-            facts.update(accounts=len(accounts), correlatedAccounts=correlated)
-            checks.append((len(accounts) > 0, f"accounts loaded ({len(accounts)}, {correlated} correlated)"))
+        # every source that gets its own data (a feed file, or a connector reading a database/API/host): accounts must exist.
+        # Zero correlated accounts is reported in the check text but does not fail: the identities may not carry those IDs.
+        accounts = self.isc.get_all("/v3/accounts", params={"filters": f'sourceId eq "{sid}"'})
+        correlated = sum(1 for a in accounts if a.get("identityId"))
+        facts.update(accounts=len(accounts), correlatedAccounts=correlated)
+        note = " - none correlated: check the correlation rule" if accounts and not correlated else ""
+        checks.append((len(accounts) > 0, f"accounts loaded ({len(accounts)}, {correlated} correlated){note}"))
 
     def check_access(self, app, source, checks, facts):
         ents = list_source_entitlements(self.isc, source["id"]) if source else []

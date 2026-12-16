@@ -58,6 +58,8 @@ class FakeISC:
         self.apps, self.aps, self.groups, self.tasks, self.corr = {}, {}, {}, {}, {}
         self.agg_polls, self.agg_status, self.feed = 0, "SUCCESS", []
         self.loaded = set()  # source ids that received an account feed
+        self.clusters = {}   # cluster id -> managed-cluster body; unknown ids answer as a healthy cluster with one appliance
+        self.conn_test = {"status": "SUCCESS"}  # answer of the connection test
         self.routes = [(m, re.compile(p + "$"), h) for m, p, h in [
             ("GET", "/v3/public-identities", self.list_identities),
             ("GET", "/v3/sources", self.list_sources), ("POST", "/v3/sources", self.create_source),
@@ -70,6 +72,8 @@ class FakeISC:
             ("POST", "/v2024/sources/([^/]+)/load-accounts", self.load_accounts),
             ("GET", "/v3/accounts", lambda r: [{"id": "acct"}] if any(
                 f'"{sid}"' in (r.params or {}).get("filters", "") for sid in self.loaded) else []),
+            ("GET", "/beta/managed-clusters/([^/]+)", self.get_cluster),
+            ("POST", "/beta/sources/([^/]+)/connector/test-configuration", lambda r: self.conn_test),
             ("GET", "/beta/task-status/([^/]+)", self.task_status),
             ("GET", "/beta/entitlements", lambda r: self.page(self.ents.values(), r)),
             ("POST", "/beta/entitlements/bulk-update", self.bulk_update),
@@ -273,6 +277,10 @@ class FakeISC:
         tid = self.new_id("task")
         self.tasks[tid] = self.agg_polls
         return {"task": {"id": tid}}
+
+    def get_cluster(self, r):
+        cid = r.m[1]
+        return self.clusters.get(cid) or {"id": cid, "name": "Simulated cluster", "status": "NORMAL", "clientIds": ["client-1"]}
 
     def task_status(self, r):
         if self.tasks[r.m[1]] > 0:

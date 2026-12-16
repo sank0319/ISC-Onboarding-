@@ -3,6 +3,7 @@
 
   discover.py connectors [--query sql]       connector types whose name/type/script name contains the text
   discover.py sources    [--query sql]       existing sources whose connector contains the text
+  discover.py clusters [--query text]        virtual appliance clusters: id, status and appliances (pick the right clusterId)
   discover.py source --query "Source name" [--template jdbc|api|windows|linux]
                                              one source: connector, cluster, connectorAttributes (secrets
                                              masked), account schema, and a template block for onboarding/connectors/<type>/template.yaml
@@ -64,6 +65,18 @@ def show_connectors(isc, query):
     for c in sorted(hits, key=lambda c: str(c.get("scriptName"))):
         print(f"  scriptName={c.get('scriptName')}  name={c.get('name')}  type={c.get('type')}  "
               f"directConnect={c.get('directConnect')}")
+    return 0
+
+
+def show_clusters(isc, query):
+    """Every virtual appliance cluster, with how many appliances it has: the clusterId a template should use."""
+    rows, path = listing(isc, ["/beta/managed-clusters", "/v3/managed-clusters"])
+    hits = [c for c in rows if match(query, c.get("name"), c.get("id"), c.get("type"))]
+    print(f"{len(hits)} of {len(rows)} cluster(s) match '{query}' ({path})")
+    for c in sorted(hits, key=lambda c: str(c.get("name"))):
+        clients = c.get("clientIds") if "clientIds" in c else c.get("clients")
+        n = len(clients) if isinstance(clients, list) else c.get("clientCount")
+        print(f"  name={c.get('name')}  id={c.get('id')}  status={c.get('status')}  appliances={n}  type={c.get('type')}")
     return 0
 
 
@@ -183,7 +196,7 @@ def show_entitlements(isc, name):
 
 def main(argv=None, isc=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("what", choices=["connectors", "sources", "source", "entitlements"])
+    p.add_argument("what", choices=["connectors", "sources", "source", "entitlements", "clusters"])
     p.add_argument("--query", default=None, help="text to look for (default: empty = list everything; required for 'source' and 'entitlements')")
     p.add_argument("--template", choices=sorted(TEMPLATE_KEYS), default="sqlloader",
                    help="which template block for onboarding/connectors/<type>/template.yaml 'source' prints (default: sqlloader)")
@@ -202,7 +215,7 @@ def main(argv=None, isc=None):
             return show_source(isc, query, args.template)
         if args.what == "entitlements":
             return show_entitlements(isc, query)
-        return {"connectors": show_connectors, "sources": show_sources}[args.what](isc, query)
+        return {"connectors": show_connectors, "sources": show_sources, "clusters": show_clusters}[args.what](isc, query)
     except (SecretsError, ISCError) as e:
         print(f"discover failed: {e}", file=sys.stderr)
         return 2
