@@ -12,7 +12,7 @@ you change this page.
 | `sqlloader` | **Verified** on `iampru-dev` with the `default` template (`Sample-SqlLoader-App-CICD`); `client` template built and rehearsed offline | the `client` template run on the tenant; a repeat run with the final names; the account count in the UI |
 | `jdbc` | **Real aggregation verified** (16 Dec) on `iampru-dev` against the non-prod DB2 (`Demo-JDBC-App-CICD` on the Non-Prod Cluster): 155 accounts, 23 `ROLE` entitlements; access profiles and application added from the real role values. Earlier source creation verified with dummy details (`Sample-JDBC-App-CICD`) | correlation: the 155 accounts are uncorrelated because `USR_ID` (e.g. `09AM1S01`) matches no identity `uid`; ask the client which identity attribute holds these IDs; the driver JAR is uploaded by hand on the source |
 | `ad` | Built | design after the client's answers (create a source or reuse `Pru AD`); governance-group name length limit and self-approval behaviour on the tenant |
-| `api` | **Source, schema and correlation verified** on `iampru-dev` (`Demo-API-App-CICD`: `web-services-angularsc` on the IAMPru Non-Prod Cluster, `createOnly`, public test API; post-deploy verification green) | a real API and its credentials; aggregation, entitlements, application and access profile |
+| `api` | **Source, schema and correlation verified** on `iampru-dev` (`Demo-API-App-CICD`: `web-services-angularsc` first created on the IAMPru Non-Prod Cluster (no appliance), `createOnly`, public test API; post-deploy verification green) | a real API and its credentials; aggregation, entitlements, application and access profile |
 | `windows` | **Source and correlation verified** on `iampru-dev` (`Demo-Windows-App-CICD`: `windows-local-angularsc`, `createOnly`, dummy host; the connector's own 27-attribute schema is kept, correlation `uid` to `sAMAccountName`) | a test host reachable from the cluster and its credentials; aggregation, entitlements (`groups`), application and access profile |
 | `linux` | **Source and correlation verified** on `iampru-dev` (`Demo-Linux-App-CICD`: `linux-angularsc`, `createOnly`, dummy host; the connector's own 14-attribute schema is kept, correlation `uid` to `username`) | a test host reachable from the cluster and its credentials; aggregation, entitlements (`groups`), application and access profile |
 
@@ -41,7 +41,7 @@ code and docs agree with each other; the verified rows above are what has been s
 ## Open items
 
 - Confirm with the client team: correlation for File Based, SQL Loader and JDBC (`uid` to `Correlation_Key` / `CORRELATION_KEY` is what the pipeline writes and discover reads back).
-- JDBC: a test database reachable from the IAMPru Non-Prod Cluster, a read-only user, the driver details, and where the password lives.
+- JDBC: (done for the non-prod DB2) the production database, a firewall rule from the production appliance, and who owns the read-only user and its password rotation.
 - AD: whether apps create a source or reuse `Pru AD`, and why `Pru AD` is failing.
 - Clean-up of the test objects (`-CICD` sources, applications and access profiles) by the client team.
 - Housekeeping: delete the legacy `ISC_*` GitHub secrets, destroy the old Vault versions, make the repository private, restrict environment deployment branches to `main`.
@@ -56,4 +56,4 @@ Shared by every connector that reads its own data (JDBC, API, Windows, Linux; th
 - After aggregation: accounts loaded and accounts correlated are logged; zero accounts or zero correlated accounts is a warning. `verify.py` checks that accounts exist for every non-`createOnly` source.
 - JDBC: the URL's database (db2, oracle, sqlserver, mysql, mariadb, postgresql) picks the driver class and a valid connection-test query unless the app sets its own; a driver that does not belong to the URL is refused.
 - `discover.py clusters` lists the virtual appliance clusters with their appliance count. The cluster and connection-test calls are not yet confirmed against the tenant (the first real run will show).
-- Open: the Windows, Linux and API templates still name the IAMPru Non-Prod Cluster, which has no appliance; a real aggregation on them needs the Non-Prod Cluster id.
+- The Windows, Linux and API templates now use the Non-Prod Cluster (`d6872115…`), the one with the appliance. Their existing demo sources were created on the IAMPru cluster, so a real aggregation needs a new source (new app name) plus a test host or API and credentials.

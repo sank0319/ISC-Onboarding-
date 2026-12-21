@@ -6,7 +6,7 @@
 windowsTemplates:
   default:
     connector: windows-local-angularsc   # confirmed on iampru-dev (discover: connectors)
-    clusterId: c4580e9ed6fd48abbebdf6e5bd0785af   # IAMPru Non-Prod Cluster (virtual appliance)
+    clusterId: d6872115642c4c5e966a928d4312453a   # Non-Prod Cluster (virtual appliance); the IAMPru Non-Prod Cluster has no appliance
     connectorAttributes: {}            # host, domain, account settings ... (no secrets here)
     secretEnv: {}                      # e.g. { password: WINDOWS_PASSWORD }: read from the environment when the source is created
     schema:

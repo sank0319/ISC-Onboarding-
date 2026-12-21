@@ -21,7 +21,7 @@ apiTemplates:
   # (status, healthy, since, cloudCacheUpdate, cloudDisplayName, encrypted ...) are NOT part of a new source.
   client:
     connector: web-services-angularsc
-    clusterId: c4580e9ed6fd48abbebdf6e5bd0785af   # IAMPru Non-Prod Cluster
+    clusterId: d6872115642c4c5e966a928d4312453a   # Non-Prod Cluster; the IAMPru Non-Prod Cluster has no appliance
     connectorAttributes:
       connectionType: direct
       connectorName: Web Services
