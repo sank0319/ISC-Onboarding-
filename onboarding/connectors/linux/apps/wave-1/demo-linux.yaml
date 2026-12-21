@@ -10,6 +10,7 @@ apps:
     template: default                  # linuxTemplates.default in onboarding/connectors/linux/linux-template.yaml
     application: Demo Linux App CICD
     createOnly: true
+    syncCluster: true                  # the source was first created on the IAMPru cluster (no appliance): move it to the template's cluster
     linux:
       connectorAttributes:
         host: linux-dummy.example.invalid

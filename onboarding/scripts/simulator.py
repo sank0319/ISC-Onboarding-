@@ -63,6 +63,7 @@ class FakeISC:
         self.routes = [(m, re.compile(p + "$"), h) for m, p, h in [
             ("GET", "/v3/public-identities", self.list_identities),
             ("GET", "/v3/sources", self.list_sources), ("POST", "/v3/sources", self.create_source),
+            ("PATCH", "/v3/sources/([^/]+)", self.patch_source),
             ("GET", "/v3/sources/([^/]+)/schemas", self.get_schemas),
             ("PUT", "/v3/sources/([^/]+)/schemas/([^/]+)", self.put_schema),
             ("POST", "/v3/sources/([^/]+)/schemas", self.post_schema),
@@ -211,6 +212,14 @@ class FakeISC:
         if default:
             self.locked[sid] = set(default)
         return dict(self.sources[sid])
+
+    def patch_source(self, r):
+        src = self.sources.get(r.m[1]) or self.bad(r, 404, "no such source")
+        for op in r.body:
+            if op.get("op") == "replace" and op.get("path") == "/cluster":
+                src["cluster"] = op["value"]
+            else:
+                self.bad(r, 400, f"unsupported patch {op}")
 
     def get_schemas(self, r):
         return [dict(s) for s in self.schemas.values() if s["sourceId"] == r.m[1]]

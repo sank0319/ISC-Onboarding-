@@ -15,7 +15,7 @@ apiTemplates:
       - identityAttr: uid
         accountAttr: USER_ID
 
-  # "client": modelled on the client's web services sources (connector web-services-angularsc on the IAMPru Non-Prod
+  # "client": modelled on the client's web services sources (connector web-services-angularsc on the Non-Prod
   # Cluster, for example PLAZ - Simple CRM). Use it with `template: client` in the app YAML and give the app its own
   # `genericWebServiceBaseUrl` and `connectionParameters` (the operations). Run-time fields that Discover prints
   # (status, healthy, since, cloudCacheUpdate, cloudDisplayName, encrypted ...) are NOT part of a new source.

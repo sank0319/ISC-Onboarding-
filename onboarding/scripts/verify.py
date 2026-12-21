@@ -17,7 +17,7 @@ import os
 import sys
 
 from batch import load_apps, select_apps, target_env, with_env
-from common import esc
+from common import esc, load_defaults
 from isc_client import ISCClient, ISCError
 from onboarder import is_correlated, is_pipeline_source, list_source_entitlements
 from run_log import register_secret
@@ -35,9 +35,20 @@ def account_schema(schemas):
     return by_native or by_name or (schemas[0] if len(schemas) == 1 else None)
 
 
+def expected_cluster(app, defaults):
+    """The cluster the app's template names (or the global one), '' when its connector does not run on a cluster."""
+    import connectors
+    connector = connectors.get(app.get("connectorType"))
+    if not defaults or not getattr(connector, "templates_key", ""):
+        return ""
+    _, tpl = connector.template(defaults, app)
+    return (tpl or {}).get("clusterId") or defaults.get("clusterId") or ""
+
+
 class Verifier:
-    def __init__(self, isc):
+    def __init__(self, isc, defaults=None):
         self.isc = isc
+        self.defaults = defaults
 
     def named(self, path, name):
         return self.isc.request("GET", path, params={"filters": f'name eq "{esc(name)}"', "limit": 5}, retries=3) or []
@@ -61,6 +72,13 @@ class Verifier:
             if source:
                 checks.append((is_pipeline_source(source) or bool(app.get("adoptExisting")),
                                "source carries the 'Onboarded via pipeline' marker"))
+                want = expected_cluster(app, self.defaults)
+                have = (source.get("cluster") or {}).get("id") or ""
+                if want:
+                    facts["cluster"] = have
+                    checks.append((have == want, f"source runs on the template's cluster" if have == want else
+                                   f"source runs on cluster '{have or 'none'}', the template names '{want}' "
+                                   f"(add syncCluster: true to the app to move it)"))
                 self.check_source_config(app, source, checks, facts)
         if not (source and app.get("createOnly")) and (source or is_ad):
             self.check_access(app, source, checks, facts)
@@ -147,7 +165,7 @@ def main():
     register_secret(creds["ISC_CLIENT_SECRET"])
     isc = ISCClient(creds["ISC_TENANT"], creds["ISC_CLIENT_ID"], creds["ISC_CLIENT_SECRET"],
                     base_url=creds.get("ISC_BASE_URL") or None)
-    v = Verifier(isc)
+    v = Verifier(isc, load_defaults(os.environ.get("ISC_DEFAULTS", "onboarding/config/defaults.yaml")))
     results = []
     for app in apps:
         try:

@@ -28,6 +28,7 @@ type, the template key and the cluster rule.
    exist yet** and never in a dry run; a missing variable stops the app with a clear error.
 3. **Create or reuse the source** named `sourceName` (default `appName`), on the cluster if one is set.
 4. **Schema and correlation** are written from the template when the source is new, or when `reapplyConfig: true`.
+   A source that already exists keeps its cluster; add `syncCluster: true` to the app to move a pipeline-created source onto the cluster named in the template.
 5. **Aggregate** with no file (ISC reads the target itself) and wait for the task.
 6. **Requestable entitlements** (approvals Level 1 manager, Level 2 source owner), then the **application** and the
    **access profiles**.
@@ -95,7 +96,7 @@ and the common source/application/access-profile checks (names, owner, profile e
    then for real.
 
 ## Not yet confirmed
-The client's test database (host, port, name, read-only user) reachable from the IAMPru Non-Prod Cluster; the driver (class name and whether the JAR must be uploaded: the pipeline cannot upload one yet); the real account query; where the database password should live (GitHub secret `JDBC_PASSWORD` in the `sandbox` environment is the stopgap, Vault is the alternative). The script name (`jdbc-angularsc`) and the cluster are known and verified.
+The client's test database (host, port, name, read-only user) reachable from the Non-Prod Cluster; the driver (class name and whether the JAR must be uploaded: the pipeline cannot upload one yet); the real account query; where the database password should live (GitHub secret `JDBC_PASSWORD` in the `sandbox` environment is the stopgap, Vault is the alternative). The script name (`jdbc-angularsc`) and the cluster are known and verified.
 
 ## Run and test
 - Offline: `python onboarding/scripts/onboard.py --offline --apps "onboarding/connectors/jdbc/apps/**/*.yaml*"`
@@ -109,7 +110,7 @@ the create flow), [`discover.py`](../../scripts/discover.py) (reading a working 
 ## The `client` template
 
 `template: client` in an app YAML selects `jdbcTemplates.client` in `jdbc-template.yaml`: connector `jdbc-angularsc` on the
-IAMPru Non-Prod Cluster, with the attribute set used by the client's existing JDBC sources (copied from `PRUHK - PruCashier JDBC`). Correlation is `uid` to `CORRELATION_KEY`, read back with *ISC discover*. Set `driverClass`, `SQL`, `url` and
+Non-Prod Cluster, with the attribute set used by the client's existing JDBC sources (copied from `PRUHK - PruCashier JDBC`). Correlation is `uid` to `CORRELATION_KEY`, read back with *ISC discover*. Set `driverClass`, `SQL`, `url` and
 `user` in the app; the password stays in `secretEnv` (`JDBC_PASSWORD`). Validation rejects unfilled `REPLACE_*` values and
 any `SQL` that is not a read-only `SELECT`. The database driver file (some drivers must be uploaded to the source) is not
 handled by the pipeline yet.

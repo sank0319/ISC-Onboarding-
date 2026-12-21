@@ -8,6 +8,7 @@ apps:
     template: client                    # apiTemplates.client in onboarding/connectors/api/api-template.yaml
     application: Demo API App CICD
     createOnly: true
+    syncCluster: true                  # the source was first created on the IAMPru cluster (no appliance): move it to the template's cluster
     api:
       connectorAttributes:
         genericWebServiceBaseUrl: https://jsonplaceholder.typicode.com

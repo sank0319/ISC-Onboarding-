@@ -8,6 +8,7 @@ apps:
     template: client                    # jdbcTemplates.client in onboarding/connectors/jdbc/jdbc-template.yaml
     application: Sample JDBC App CICD
     createOnly: true
+    syncCluster: true                  # the source was first created on the IAMPru cluster (no appliance): move it to the template's cluster
     jdbc:
       connectorAttributes:              # merged onto the client template (no passwords here)
         url: jdbc:db2://dummy-db.example.invalid:50000/DUMMYDB

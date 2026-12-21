@@ -232,6 +232,23 @@ class Onboarder:
         else:
             self.note("cluster_ok", "  cluster '%s' has virtual appliance(s)", name, step="preflight")
 
+    def move_to_cluster(self, source, cluster_id):
+        """Move a source the pipeline created onto `cluster_id` (the cluster its template names). Returns True if moved.
+        Never touches a source the pipeline did not create. Not yet confirmed on the tenant: a refusal by ISC fails the app."""
+        current = (source.get("cluster") or {}).get("id")
+        if current == cluster_id:
+            self.note("cluster_in_sync", "  source '%s' already runs on the template's cluster", source.get("name"),
+                      step="cluster")
+            return False
+        if not is_pipeline_source(source):
+            raise ISCError(f"Source '{source.get('name')}' was not created by this pipeline: refusing to move it to "
+                           f"another cluster")
+        self.isc.patch(f"/v3/sources/{source['id']}",
+                       [{"op": "replace", "path": "/cluster", "value": {"type": "CLUSTER", "id": cluster_id}}])
+        self.note("cluster_moved", "  source '%s' moved from cluster %s to %s", source.get("name"), current or "none",
+                  cluster_id, step="cluster", source_id=source["id"])
+        return True
+
     def test_connection(self, source_id):
         """Ask ISC to test the source's connection before a long aggregation. Only an explicit failure blocks:
         if the call itself is unavailable or answers in an unexpected shape, the run goes on."""

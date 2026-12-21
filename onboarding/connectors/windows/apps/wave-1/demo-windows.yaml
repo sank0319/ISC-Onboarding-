@@ -10,6 +10,7 @@ apps:
     template: default                  # windowsTemplates.default in onboarding/connectors/windows/windows-template.yaml
     application: Demo Windows App CICD
     createOnly: true
+    syncCluster: true                  # the source was first created on the IAMPru cluster (no appliance): move it to the template's cluster
     windows:
       connectorAttributes:
         host: windows-dummy.example.invalid

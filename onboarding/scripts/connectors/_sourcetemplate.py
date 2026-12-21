@@ -32,8 +32,9 @@ class SourceTemplate(Connector):
 
     def validate(self, app, defaults):
         errs = source_app_problems(app)
-        if "createOnly" in app and not isinstance(app["createOnly"], bool):
-            errs.append("createOnly must be true or false")
+        for flag in ("createOnly", "syncCluster"):
+            if flag in app and not isinstance(app[flag], bool):
+                errs.append(f"{flag} must be true or false")
         name, tpl = self.template(defaults, app)
         if tpl is None:
             return errs + [f"{self.templates_key}.{name} not found in defaults"]
@@ -89,6 +90,10 @@ class SourceTemplate(Connector):
                 attrs[attr] = value
         source, created = ob.ensure_source(app, tpl["connector"], attrs, cluster)
         result["source"] = "created" if created else "existing"
+        if cluster and app.get("syncCluster") and not created and not source.get("_dry"):
+            # an existing pipeline source keeps its cluster unless the app asks for it to follow the template
+            if ob.move_to_cluster(source, cluster):
+                result["clusterMoved"] = True
         if source.get("_dry"):
             result["note"] = "dry-run: schema/correlation/aggregation planned on new source"
             return

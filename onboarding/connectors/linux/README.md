@@ -28,6 +28,7 @@ type, the template key and the cluster rule.
    exist yet** and never in a dry run; a missing variable stops the app with a clear error.
 3. **Create or reuse the source** named `sourceName` (default `appName`), on the cluster if one is set.
 4. **Schema and correlation** are written from the template when the source is new, or when `reapplyConfig: true`.
+   A source that already exists keeps its cluster; add `syncCluster: true` to the app to move a pipeline-created source onto the cluster named in the template.
 5. **Aggregate** with no file (ISC reads the target itself) and wait for the task.
 6. **Requestable entitlements** (approvals Level 1 manager, Level 2 source owner), then the **application** and the
    **access profiles**.
